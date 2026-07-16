@@ -1,0 +1,43 @@
+# Colcon / ROS 2 generated artifacts
+build/
+install/
+log/
+**/build/
+**/install/
+**/log/
+
+# Python generated files
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+
+# C++ / CMake generated files
+*.o
+*.a
+*.so
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+Makefile
+
+# Local ROS/session output
+*.db3
+.ros/
+.colcon/
+frames_*.gv
+frames_*.pdf
+
+# Editors / OS
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# Generated demo previews
+opencv_*_demo*/
+opencv_*_preview*/
