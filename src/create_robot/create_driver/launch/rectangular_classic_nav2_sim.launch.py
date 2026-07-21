@@ -5,8 +5,16 @@ import os
 from ament_index_python.packages import get_package_share_directory
 
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, ExecuteProcess, IncludeLaunchDescription, SetEnvironmentVariable
+from launch.actions import (
+    DeclareLaunchArgument,
+    ExecuteProcess,
+    IncludeLaunchDescription,
+    RegisterEventHandler,
+    SetEnvironmentVariable,
+    TimerAction,
+)
 from launch.conditions import IfCondition
+from launch.event_handlers import OnProcessExit
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration, PathJoinSubstitution, Command, PythonExpression
 from launch_ros.actions import Node
@@ -68,6 +76,11 @@ def generate_launch_description():
         default_value='0.01',
         description='Spawn Z position (kept low to avoid drop-induced drift impulse)',
     )
+    cmd_vel_topic_arg = DeclareLaunchArgument(
+        'cmd_vel_topic',
+        default_value='cmd_vel',
+        description='Gazebo differential-drive command topic',
+    )
 
     urdf_file = PathJoinSubstitution([
         FindPackageShare('create_description'),
@@ -82,7 +95,13 @@ def generate_launch_description():
         output='screen',
         parameters=[{
             'use_sim_time': True,
-            'robot_description': ParameterValue(Command(['xacro ', urdf_file]), value_type=str),
+            'robot_description': ParameterValue(
+                Command([
+                    'xacro ', urdf_file,
+                    ' cmd_vel_topic:=', LaunchConfiguration('cmd_vel_topic'),
+                ]),
+                value_type=str,
+            ),
         }],
     )
 
@@ -165,10 +184,16 @@ def generate_launch_description():
         spawn_x_arg,
         spawn_y_arg,
         spawn_z_arg,
+        cmd_vel_topic_arg,
         gazebo_server,
         gazebo_client,
         robot_state_publisher_node,
         spawn_robot,
-        nav2_bringup,
+        RegisterEventHandler(
+            OnProcessExit(
+                target_action=spawn_robot,
+                on_exit=[TimerAction(period=1.0, actions=[nav2_bringup])],
+            )
+        ),
         rviz,
     ])

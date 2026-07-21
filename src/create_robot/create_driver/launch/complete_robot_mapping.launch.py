@@ -120,10 +120,40 @@ def generate_launch_description():
         default_value='false',
         description='Enable live OpenCV lidar hallway-center driving while SLAM maps',
     )
+    opencv_mapping_initially_enabled_arg = DeclareLaunchArgument(
+        'opencv_mapping_initially_enabled',
+        default_value='true',
+        description='Allow the wall follower to publish immediately at startup',
+    )
     opencv_mapping_speed_arg = DeclareLaunchArgument(
         'opencv_mapping_speed',
         default_value='0.25',
         description='Forward speed for the live OpenCV hallway mapping driver',
+    )
+    opencv_mapping_clearance_arg = DeclareLaunchArgument(
+        'opencv_mapping_wall_clearance',
+        default_value='1.0',
+        description='Desired clearance from the right wall in meters',
+    )
+    opencv_mapping_wall_lost_timeout_arg = DeclareLaunchArgument(
+        'opencv_mapping_wall_lost_timeout',
+        default_value='10.0',
+        description='Seconds to search right before reporting that the wall is lost',
+    )
+    opencv_mapping_heading_gain_arg = DeclareLaunchArgument(
+        'opencv_mapping_heading_gain', default_value='1.25'
+    )
+    opencv_mapping_distance_gain_arg = DeclareLaunchArgument(
+        'opencv_mapping_distance_gain', default_value='0.85'
+    )
+    opencv_mapping_turn_speed_arg = DeclareLaunchArgument(
+        'opencv_mapping_turn_speed', default_value='0.30'
+    )
+    opencv_mapping_front_stop_distance_arg = DeclareLaunchArgument(
+        'opencv_mapping_front_stop_distance', default_value='0.45'
+    )
+    opencv_mapping_emergency_clearance_arg = DeclareLaunchArgument(
+        'opencv_mapping_emergency_clearance', default_value='0.15'
     )
     opencv_mapping_crawl_speed_arg = DeclareLaunchArgument(
         'opencv_mapping_crawl_speed',
@@ -144,6 +174,66 @@ def generate_launch_description():
         'opencv_mapping_search_forward',
         default_value='true',
         description='Creep forward when the front is clear but hallway walls are not confidently detected',
+    )
+    use_mapping_progress_monitor_arg = DeclareLaunchArgument(
+        'use_mapping_progress_monitor',
+        default_value='true',
+        description='Monitor rolling map information gain and robot motion',
+    )
+    mapping_progress_window_arg = DeclareLaunchArgument(
+        'mapping_progress_window',
+        default_value='25.0',
+        description='Rolling information-gain window in seconds',
+    )
+    mapping_min_new_area_arg = DeclareLaunchArgument(
+        'mapping_min_new_area',
+        default_value='0.50',
+        description='Minimum newly known map area per rolling window in square meters',
+    )
+    use_frontier_selector_arg = DeclareLaunchArgument(
+        'use_frontier_selector',
+        default_value='true',
+        description='Detect, validate, and score exploration frontier goals',
+    )
+    frontier_min_cluster_arg = DeclareLaunchArgument(
+        'frontier_min_cluster_size',
+        default_value='8',
+        description='Minimum connected frontier cells required for a candidate',
+    )
+    frontier_clearance_arg = DeclareLaunchArgument(
+        'frontier_obstacle_clearance',
+        default_value='0.45',
+        description='Required obstacle clearance around frontier goals in meters',
+    )
+    frontier_forward_weight_arg = DeclareLaunchArgument(
+        'frontier_forward_progress_weight',
+        default_value='4.0',
+        description='Reward per meter that a frontier advances ahead of the robot',
+    )
+    frontier_alignment_weight_arg = DeclareLaunchArgument(
+        'frontier_forward_alignment_weight',
+        default_value='12.0',
+        description='Reward for frontiers aligned with the current travel direction',
+    )
+    frontier_reverse_penalty_arg = DeclareLaunchArgument(
+        'frontier_reverse_penalty',
+        default_value='30.0',
+        description='Penalty applied to frontiers behind the robot',
+    )
+    use_exploration_supervisor_arg = DeclareLaunchArgument(
+        'use_exploration_supervisor',
+        default_value='false',
+        description='Automatically arbitrate wall following and frontier navigation',
+    )
+    exploration_expected_speed_arg = DeclareLaunchArgument(
+        'exploration_expected_traversal_speed',
+        default_value='0.12',
+        description='Conservative average speed used to calculate frontier travel allowance',
+    )
+    exploration_max_timeout_arg = DeclareLaunchArgument(
+        'exploration_max_traversal_timeout',
+        default_value='1800.0',
+        description='Maximum time allowed for one frontier traversal in seconds',
     )
 
     use_twist_mux = PythonExpression([
@@ -265,24 +355,18 @@ def generate_launch_description():
 
     # Mux: joystick (100) > behaviors (50) > navigation (10) -> /cmd_vel
     twist_mux_node = Node(
-        package='twist_mux',
-        executable='twist_mux',
-        name='twist_mux',
+        package='generic_motor_driver',
+        executable='autonomy_twist_mux.py',
+        name='autonomy_twist_mux',
         output='screen',
-        parameters=[
-            PathJoinSubstitution([
-                FindPackageShare('twist_mux'),
-                'config',
-                'twist_mux_locks.yaml',
-            ]),
-            PathJoinSubstitution([
-                FindPackageShare('generic_motor_driver'),
-                'config',
-                'twist_mux_topics.yaml',
-            ]),
-            {'use_sim_time': LaunchConfiguration('use_sim_time')},
-        ],
-        remappings=[('/cmd_vel_out', '/cmd_vel')],
+        parameters=[{
+            'use_sim_time': LaunchConfiguration('use_sim_time'),
+            'output_topic': '/cmd_vel',
+            'joystick_topic': '/cmd_vel_joy',
+            'behavior_topic': '/cmd_vel_behaviors',
+            'wall_topic': '/cmd_vel_opencv_mapping',
+            'navigation_topic': '/cmd_vel_navigation',
+        }],
         condition=IfCondition(use_twist_mux),
     )
 
@@ -295,6 +379,10 @@ def generate_launch_description():
             'use_sim_time': LaunchConfiguration('use_sim_time'),
             'scan_topic': '/scan',
             'cmd_topic': '/cmd_vel_opencv_mapping',
+            'enabled': ParameterValue(
+                LaunchConfiguration('opencv_mapping_initially_enabled'),
+                value_type=bool,
+            ),
             'linear_speed': ParameterValue(
                 LaunchConfiguration('opencv_mapping_speed'),
                 value_type=float,
@@ -307,6 +395,31 @@ def generate_launch_description():
                 LaunchConfiguration('opencv_mapping_lookahead'),
                 value_type=float,
             ),
+            'desired_single_wall_clearance': ParameterValue(
+                LaunchConfiguration('opencv_mapping_wall_clearance'),
+                value_type=float,
+            ),
+            'wall_lost_timeout': ParameterValue(
+                LaunchConfiguration('opencv_mapping_wall_lost_timeout'),
+                value_type=float,
+            ),
+            'heading_gain': ParameterValue(
+                LaunchConfiguration('opencv_mapping_heading_gain'), value_type=float
+            ),
+            'center_gain': ParameterValue(
+                LaunchConfiguration('opencv_mapping_distance_gain'), value_type=float
+            ),
+            'turn_left_speed': ParameterValue(
+                LaunchConfiguration('opencv_mapping_turn_speed'), value_type=float
+            ),
+            'stop_distance': ParameterValue(
+                LaunchConfiguration('opencv_mapping_front_stop_distance'),
+                value_type=float,
+            ),
+            'emergency_body_clearance': ParameterValue(
+                LaunchConfiguration('opencv_mapping_emergency_clearance'),
+                value_type=float,
+            ),
             'min_wall_points': ParameterValue(
                 LaunchConfiguration('opencv_mapping_min_wall_points'),
                 value_type=int,
@@ -317,6 +430,96 @@ def generate_launch_description():
             ),
         }],
         condition=IfCondition(LaunchConfiguration('use_opencv_mapping_driver')),
+    )
+
+    mapping_progress_monitor_node = Node(
+        package='generic_motor_driver',
+        executable='mapping_progress_monitor.py',
+        name='mapping_progress_monitor',
+        output='screen',
+        parameters=[{
+            'use_sim_time': LaunchConfiguration('use_sim_time'),
+            'progress_window': ParameterValue(
+                LaunchConfiguration('mapping_progress_window'), value_type=float
+            ),
+            'minimum_new_area': ParameterValue(
+                LaunchConfiguration('mapping_min_new_area'), value_type=float
+            ),
+            'minimum_residence_time': 15.0,
+            'stagnation_confirmations': 3,
+            'motion_window': 10.0,
+            'minimum_motion': 0.10,
+        }],
+        condition=IfCondition(LaunchConfiguration('use_mapping_progress_monitor')),
+    )
+
+    frontier_selector_node = Node(
+        package='generic_motor_driver',
+        executable='frontier_selector.py',
+        name='frontier_selector',
+        output='screen',
+        parameters=[{
+            'use_sim_time': LaunchConfiguration('use_sim_time'),
+            'minimum_cluster_size': ParameterValue(
+                LaunchConfiguration('frontier_min_cluster_size'), value_type=int
+            ),
+            'obstacle_clearance': ParameterValue(
+                LaunchConfiguration('frontier_obstacle_clearance'), value_type=float
+            ),
+            'maximum_candidates': 20,
+            'evaluation_frequency': 0.5,
+            'replacement_margin': 0.20,
+            'blacklist_duration': 120.0,
+            'forward_progress_weight': ParameterValue(
+                LaunchConfiguration('frontier_forward_progress_weight'),
+                value_type=float,
+            ),
+            'forward_alignment_weight': ParameterValue(
+                LaunchConfiguration('frontier_forward_alignment_weight'),
+                value_type=float,
+            ),
+            'reverse_frontier_penalty': ParameterValue(
+                LaunchConfiguration('frontier_reverse_penalty'), value_type=float
+            ),
+        }],
+        condition=IfCondition(LaunchConfiguration('use_frontier_selector')),
+    )
+
+    exploration_supervisor_node = Node(
+        package='generic_motor_driver',
+        executable='exploration_supervisor.py',
+        name='exploration_supervisor',
+        output='screen',
+        parameters=[{
+            'use_sim_time': LaunchConfiguration('use_sim_time'),
+            'auto_start': True,
+            'cycle_frequency': 2.0,
+            'handoff_delay': 0.75,
+            'no_frontier_timeout': 15.0,
+            'maximum_consecutive_failures': 3,
+            'recovery_pause': 5.0,
+            'expected_traversal_speed': ParameterValue(
+                LaunchConfiguration('exploration_expected_traversal_speed'),
+                value_type=float,
+            ),
+            'traversal_time_multiplier': 2.0,
+            'minimum_traversal_timeout': 60.0,
+            'maximum_traversal_timeout': ParameterValue(
+                LaunchConfiguration('exploration_max_traversal_timeout'),
+                value_type=float,
+            ),
+            'navigation_stall_timeout': 45.0,
+            'navigation_progress_distance': 0.15,
+        }],
+        condition=IfCondition(LaunchConfiguration('use_exploration_supervisor')),
+    )
+
+    traveled_path_node = Node(
+        package='generic_motor_driver',
+        executable='traveled_path_publisher.py',
+        name='traveled_path_publisher',
+        output='screen',
+        parameters=[{'use_sim_time': LaunchConfiguration('use_sim_time')}],
     )
 
     # Optional relay button mapping node (requires joy_teleop package).
@@ -417,11 +620,31 @@ def generate_launch_description():
         use_ekf_arg,
         use_nav2_arg,
         use_opencv_mapping_driver_arg,
+        opencv_mapping_initially_enabled_arg,
         opencv_mapping_speed_arg,
+        opencv_mapping_clearance_arg,
+        opencv_mapping_wall_lost_timeout_arg,
+        opencv_mapping_heading_gain_arg,
+        opencv_mapping_distance_gain_arg,
+        opencv_mapping_turn_speed_arg,
+        opencv_mapping_front_stop_distance_arg,
+        opencv_mapping_emergency_clearance_arg,
         opencv_mapping_crawl_speed_arg,
         opencv_mapping_lookahead_arg,
         opencv_mapping_min_wall_points_arg,
         opencv_mapping_search_forward_arg,
+        use_mapping_progress_monitor_arg,
+        mapping_progress_window_arg,
+        mapping_min_new_area_arg,
+        use_frontier_selector_arg,
+        frontier_min_cluster_arg,
+        frontier_clearance_arg,
+        frontier_forward_weight_arg,
+        frontier_alignment_weight_arg,
+        frontier_reverse_penalty_arg,
+        use_exploration_supervisor_arg,
+        exploration_expected_speed_arg,
+        exploration_max_timeout_arg,
         
         # Nodes
         robot_state_publisher_node,
@@ -433,6 +656,10 @@ def generate_launch_description():
         teleop_twist_joy_direct,
         twist_mux_node,
         opencv_mapping_driver_node,
+        mapping_progress_monitor_node,
+        frontier_selector_node,
+        exploration_supervisor_node,
+        traveled_path_node,
         lidar_node,
         slam_toolbox_node,
         nav2_launch,

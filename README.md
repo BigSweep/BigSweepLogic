@@ -55,6 +55,15 @@ Mapping with LiDAR, joystick, relay controller, SLAM Toolbox, and optional Nav2:
 ros2 launch generic_motor_driver complete_robot_mapping.launch.py
 ```
 
+Autonomous right-wall and frontier exploration:
+
+```bash
+ros2 launch generic_motor_driver autonomous_exploration.launch.py
+```
+
+See `src/create_robot/create_driver/AUTONOMOUS_EXPLORATION.md` for behavior,
+safety controls, tuning, and the staged commissioning procedure.
+
 Saved-map navigation:
 
 ```bash

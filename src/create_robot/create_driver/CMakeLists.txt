@@ -43,7 +43,22 @@ ament_target_dependencies(relay_controller
 
 if(BUILD_TESTING)
   find_package(ament_lint_auto REQUIRED)
+  find_package(ament_cmake_pytest REQUIRED)
   ament_lint_auto_find_test_dependencies()
+  ament_add_pytest_test(test_right_wall_follower test/test_right_wall_follower.py)
+  ament_add_pytest_test(test_autonomy_twist_mux test/test_autonomy_twist_mux.py)
+  ament_add_pytest_test(test_mapping_progress_monitor test/test_mapping_progress_monitor.py)
+  ament_add_pytest_test(test_frontier_selector test/test_frontier_selector.py)
+  ament_add_pytest_test(test_exploration_supervisor test/test_exploration_supervisor.py)
+  ament_add_pytest_test(test_traveled_path_publisher test/test_traveled_path_publisher.py)
+  ament_add_pytest_test(
+    test_autonomous_exploration_launch
+    test/test_autonomous_exploration_launch.py
+  )
+  ament_add_pytest_test(
+    test_autonomous_exploration_sim_launch
+    test/test_autonomous_exploration_sim_launch.py
+  )
 endif()
 
 install(TARGETS ${PROJECT_NAME} relay_controller
@@ -52,12 +67,18 @@ install(TARGETS ${PROJECT_NAME} relay_controller
 
 install(FILES
   MPU6050_DUE_SETUP.md
+  AUTONOMOUS_EXPLORATION.md
   DESTINATION share/${PROJECT_NAME}
 )
 
 # Install Python scripts
 install(PROGRAMS
   scripts/coverage_cleaner.py
+  scripts/autonomy_twist_mux.py
+  scripts/exploration_supervisor.py
+  scripts/frontier_selector.py
+  scripts/mapping_progress_monitor.py
+  scripts/traveled_path_publisher.py
   scripts/opencv_hallway_mapping_driver.py
   scripts/opencv_wall_trace_demo.py
   scripts/kill_robot_stack.sh
