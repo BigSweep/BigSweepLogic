@@ -1,6 +1,8 @@
 <?xml version="1.0"?>
 <robot name="rectangular_robot" xmlns:xacro="http://ros.org/wiki/xacro">
 
+  <xacro:arg name="cmd_vel_topic" default="cmd_vel"/>
+
   <!-- Include lidar xacro files -->
   <xacro:include filename="$(find create_description)/urdf/lidar.urdf.xacro" />
   <xacro:include filename="$(find create_description)/urdf/lidar_gazebo.urdf.xacro" />
@@ -199,7 +201,7 @@
   <gazebo>
     <plugin name="diff_drive_controller" filename="libgazebo_ros_diff_drive.so">
       <ros>
-        <remapping>cmd_vel:=cmd_vel</remapping>
+        <remapping>cmd_vel:=$(arg cmd_vel_topic)</remapping>
         <remapping>odom:=odom</remapping>
       </ros>
       <update_rate>50</update_rate>

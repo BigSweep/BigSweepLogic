@@ -28,10 +28,13 @@ This launches:
 
 ## Configuration
 
-Nav2 is configured in `config/nav2_params.yaml` with settings optimized for your robot:
+Nav2 uses the Humble baseline copied into `config/nav2_params.yaml`, with only
+the robot frame and footprint matched to `rectangular_robot.urdf.xacro`. The
+launch files do not select a custom behavior-tree XML, so `nav2_bt_navigator`
+loads its packaged default trees.
 
-- **Robot radius**: 0.4m (based on your 0.57m wheelbase)
-- **Max velocity**: 0.5 m/s linear, 1.0 rad/s angular
+- **Robot footprint**: `x=0.12..1.07m`, `y=-0.425..0.31m`
+- **Max velocity**: 0.26 m/s linear, 1.0 rad/s angular
 - **Base frame**: `base_footprint`
 - **Laser scan**: `/scan` topic
 - **Map frame**: `map`
@@ -80,14 +83,20 @@ In RViz:
 
 ## Tuning Nav2
 
-Key parameters in `config/nav2_params.yaml`:
+Baseline parameters can be inspected with:
+
+```bash
+less $(ros2 pkg prefix generic_motor_driver)/share/generic_motor_driver/config/nav2_params.yaml
+```
+
+Key upstream defaults include:
 
 ### Robot Size
-- `robot_radius`: 0.4m (adjust if robot is larger/smaller)
-- `inflation_radius`: 0.9m (safety margin around obstacles)
+- `footprint`: rectangular URDF envelope including caster and sweeping wheel
+- `inflation_radius`: 0.55m
 
 ### Speed Limits
-- `max_vel_x`: 0.5 m/s (max forward speed)
+- `max_vel_x`: 0.26 m/s (max forward speed)
 - `max_vel_theta`: 1.0 rad/s (max rotation speed)
 - `acc_lim_x`: 2.5 m/s² (acceleration limit)
 
@@ -131,7 +140,4 @@ This allows the robot to:
 2. **Tune parameters**: Adjust speeds and tolerances for your needs
 3. **Add waypoints**: Use waypoint follower for multi-point navigation
 4. **Explore autonomously**: Add an explorer node for autonomous mapping
-
-
-
 

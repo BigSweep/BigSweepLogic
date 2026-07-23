@@ -5,13 +5,22 @@ import os
 from ament_index_python.packages import get_package_share_directory
 
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, ExecuteProcess, IncludeLaunchDescription, SetEnvironmentVariable
+from launch.actions import (
+    DeclareLaunchArgument,
+    ExecuteProcess,
+    IncludeLaunchDescription,
+    RegisterEventHandler,
+    SetEnvironmentVariable,
+    TimerAction,
+)
 from launch.conditions import IfCondition
+from launch.event_handlers import OnProcessExit
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration, PathJoinSubstitution, Command, PythonExpression
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
 from launch_ros.substitutions import FindPackageShare
+from nav2_common.launch import ReplaceString
 
 
 def generate_launch_description():
@@ -49,9 +58,18 @@ def generate_launch_description():
         default_value=PathJoinSubstitution([
             FindPackageShare('generic_motor_driver'),
             'config',
-            'nav2_params_sim.yaml',
+            'nav2_params.yaml',
         ]),
-        description='Nav2 params file for simulation',
+        description='Nav2 Humble baseline matched to the rectangular robot footprint',
+    )
+    ekf_params_file_arg = DeclareLaunchArgument(
+        'ekf_params_file',
+        default_value=PathJoinSubstitution([
+            FindPackageShare('generic_motor_driver'),
+            'config',
+            'ekf_odom_imu.yaml',
+        ]),
+        description='robot_localization EKF parameters',
     )
     spawn_x_arg = DeclareLaunchArgument(
         'spawn_x',
@@ -65,8 +83,13 @@ def generate_launch_description():
     )
     spawn_z_arg = DeclareLaunchArgument(
         'spawn_z',
-        default_value='0.01',
-        description='Spawn Z position (kept low to avoid drop-induced drift impulse)',
+        default_value='0.001',
+        description='Spawn 1 mm above the z=0 floor surface for gentle contact settling',
+    )
+    cmd_vel_topic_arg = DeclareLaunchArgument(
+        'cmd_vel_topic',
+        default_value='cmd_vel',
+        description='Gazebo differential-drive command topic',
     )
 
     urdf_file = PathJoinSubstitution([
@@ -74,6 +97,16 @@ def generate_launch_description():
         'urdf',
         'rectangular_robot.urdf.xacro',
     ])
+    sdf_file = ReplaceString(
+        source_file=PathJoinSubstitution([
+            FindPackageShare('create_description'),
+            'urdf',
+            'rectangular_robot.sdf',
+        ]),
+        replacements={
+            '__CMD_VEL_TOPIC__': LaunchConfiguration('cmd_vel_topic'),
+        },
+    )
 
     robot_state_publisher_node = Node(
         package='robot_state_publisher',
@@ -82,7 +115,13 @@ def generate_launch_description():
         output='screen',
         parameters=[{
             'use_sim_time': True,
-            'robot_description': ParameterValue(Command(['xacro ', urdf_file]), value_type=str),
+            'robot_description': ParameterValue(
+                Command([
+                    'xacro ', urdf_file,
+                    ' cmd_vel_topic:=', LaunchConfiguration('cmd_vel_topic'),
+                ]),
+                value_type=str,
+            ),
         }],
     )
 
@@ -108,10 +147,24 @@ def generate_launch_description():
         output='screen',
         arguments=[
             '-entity', 'rectangular_robot',
-            '-topic', 'robot_description',
+            '-file', sdf_file,
             '-x', LaunchConfiguration('spawn_x'),
             '-y', LaunchConfiguration('spawn_y'),
             '-z', LaunchConfiguration('spawn_z'),
+        ],
+    )
+
+    ekf_node = Node(
+        package='robot_localization',
+        executable='ekf_node',
+        name='ekf_filter_node',
+        output='screen',
+        parameters=[
+            LaunchConfiguration('ekf_params_file'),
+            {'use_sim_time': True},
+        ],
+        remappings=[
+            ('odometry/filtered', '/odom'),
         ],
     )
 
@@ -124,6 +177,8 @@ def generate_launch_description():
             ])
         ]),
         launch_arguments={
+            'namespace': '',
+            'use_namespace': 'False',
             'slam': LaunchConfiguration('slam'),
             'map': LaunchConfiguration('map'),
             'use_sim_time': 'True',
@@ -143,6 +198,8 @@ def generate_launch_description():
         ]),
         condition=IfCondition(LaunchConfiguration('use_rviz')),
         launch_arguments={
+            'namespace': '',
+            'use_namespace': 'False',
             'use_sim_time': 'True',
         }.items(),
     )
@@ -162,13 +219,21 @@ def generate_launch_description():
         world_arg,
         map_arg,
         params_file_arg,
+        ekf_params_file_arg,
         spawn_x_arg,
         spawn_y_arg,
         spawn_z_arg,
+        cmd_vel_topic_arg,
         gazebo_server,
         gazebo_client,
         robot_state_publisher_node,
+        ekf_node,
         spawn_robot,
-        nav2_bringup,
+        RegisterEventHandler(
+            OnProcessExit(
+                target_action=spawn_robot,
+                on_exit=[TimerAction(period=1.0, actions=[nav2_bringup])],
+            )
+        ),
         rviz,
     ])

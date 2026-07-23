@@ -68,10 +68,10 @@ map_file_name: my_map  # Uncomment and set your map name
 
 ## Optional: Add Navigation (Nav2)
 
-If you want to add navigation capabilities like in sweepMapping_launch.py:
+If you want to add navigation capabilities:
 
-1. **Create nav2_params.yaml** (similar to sweepbot's config)
-2. **Add Nav2 launch** to your mapping launch file:
+Use this package's Humble baseline with the rectangular-robot geometry when
+adding the Nav2 launch:
 ```python
 nav2_launch = IncludeLaunchDescription(
     PythonLaunchDescriptionSource([
@@ -84,7 +84,7 @@ nav2_launch = IncludeLaunchDescription(
     launch_arguments={
         'use_sim_time': LaunchConfiguration('use_sim_time'),
         'params_file': PathJoinSubstitution([
-            FindPackageShare('create_driver'),
+            FindPackageShare('generic_motor_driver'),
             'config',
             'nav2_params.yaml'
         ])
@@ -128,8 +128,6 @@ In `mapper_params_online_async.yaml`:
 ### Robot not moving in map
 - Verify odometry is publishing: `ros2 topic echo /odom`
 - Check TF from `odom` to `base_footprint` is being published
-
-
 
 
 

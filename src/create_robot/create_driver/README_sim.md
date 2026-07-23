@@ -6,7 +6,7 @@ Key simulation files in this package:
 
 - `launch/classic_nav2_sim.launch.py`
 - `launch/rectangular_classic_nav2_sim.launch.py`
-- `config/nav2_params_sim.yaml`
+- `config/nav2_params.yaml` (Humble baseline with rectangular-robot geometry)
 - `worlds/turtlebot3_world_spacious.world`
 - `worlds/square_building_10ft_hallway.world`
 
@@ -49,7 +49,7 @@ Default behavior:
 
 - Gazebo server + client start
 - RViz starts
-- Nav2 runs with `config/nav2_params_sim.yaml`
+- Nav2 runs with the Humble baseline matched to the rectangular robot URDF
 - `use_sim_time` is enabled
 
 ---
@@ -72,7 +72,7 @@ Use custom params file:
 
 ```bash
 ros2 launch generic_motor_driver classic_nav2_sim.launch.py \
-  params_file:=$(ros2 pkg prefix generic_motor_driver)/share/generic_motor_driver/config/nav2_params_sim.yaml
+  params_file:=$(ros2 pkg prefix generic_motor_driver)/share/generic_motor_driver/config/nav2_params.yaml
 ```
 
 Run your rectangular robot model (URDF + Gazebo diff drive plugin):
@@ -188,5 +188,6 @@ If stuck with stale processes:
 
 ## 7) Applying sim results to hardware
 
-Keep simulation tuning in `nav2_params_sim.yaml`.
-Once stable, copy only validated settings into `config/nav2_params.yaml` for the real robot and test at low speed first.
+The simulation and physical-robot launch files both use the same Humble-baseline
+configuration with the URDF-matched frame and footprint. Pass
+`params_file:=/path/to/file.yaml` only when deliberately testing an override.

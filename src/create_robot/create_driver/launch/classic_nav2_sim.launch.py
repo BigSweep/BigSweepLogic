@@ -18,9 +18,9 @@ def generate_launch_description():
         default_value=PathJoinSubstitution([
             FindPackageShare('generic_motor_driver'),
             'config',
-            'nav2_params_sim.yaml'
+            'nav2_params.yaml'
         ]),
-        description='Nav2 params for simulation'
+        description='Nav2 Humble baseline matched to the rectangular robot footprint'
     )
 
     headless_arg = DeclareLaunchArgument(
