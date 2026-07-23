@@ -91,7 +91,7 @@ def generate_launch_description():
             'config',
             'nav2_params.yaml'
         ]),
-        description='Full path to the Nav2 parameters file'
+        description='Nav2 Humble baseline matched to the rectangular robot footprint'
     )
 
     ekf_params_file_arg = DeclareLaunchArgument(
@@ -106,7 +106,7 @@ def generate_launch_description():
 
     use_ekf_arg = DeclareLaunchArgument(
         'use_ekf',
-        default_value='false',
+        default_value='true',
         description='Let robot_localization publish odom->base_footprint instead of raw wheel odom',
     )
     
@@ -257,7 +257,13 @@ def generate_launch_description():
         parameters=[{
             'use_sim_time': LaunchConfiguration('use_sim_time'),
             'robot_description': ParameterValue(Command(['xacro ', urdf_file]), value_type=str)
-        }]
+        }],
+        remappings=[
+            ('odom', PythonExpression([
+                "'/wheel/odometry' if '", LaunchConfiguration('use_ekf'),
+                "' == 'true' else '/odom'",
+            ])),
+        ],
     )
 
     # Generic motor driver
@@ -291,7 +297,7 @@ def generate_launch_description():
             {'use_sim_time': LaunchConfiguration('use_sim_time')},
         ],
         remappings=[
-            ('odometry/filtered', '/odometry/filtered'),
+            ('odometry/filtered', '/odom'),
         ],
         condition=IfCondition(LaunchConfiguration('use_ekf')),
     )

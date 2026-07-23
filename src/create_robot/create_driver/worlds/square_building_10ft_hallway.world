@@ -28,13 +28,14 @@
       <static>true</static>
       <link name="floor_link">
         <collision name="floor_collision">
-          <pose>0 0 0 0 0 0</pose>
+          <!-- Keep the top of the 5 cm floor at the world z=0 ground plane. -->
+          <pose>0 0 -0.025 0 0 0</pose>
           <geometry>
             <box><size>100 100 0.05</size></box>
           </geometry>
         </collision>
         <visual name="floor_visual">
-          <pose>0 0 0 0 0 0</pose>
+          <pose>0 0 -0.025 0 0 0</pose>
           <geometry>
             <box><size>100 100 0.05</size></box>
           </geometry>

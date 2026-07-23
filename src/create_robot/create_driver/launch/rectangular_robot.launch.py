@@ -48,7 +48,7 @@ def generate_launch_description():
 
     use_ekf_arg = DeclareLaunchArgument(
         'use_ekf',
-        default_value='false',
+        default_value='true',
         description='Let robot_localization publish odom->base_footprint instead of raw wheel odom',
     )
     
@@ -88,7 +88,13 @@ def generate_launch_description():
             ),
             'joint_names': ['left_rear_wheel_joint', 'right_rear_wheel_joint'],
             'use_sim_time': LaunchConfiguration('use_sim_time'),
-        }]
+        }],
+        remappings=[
+            ('odom', PythonExpression([
+                "'/wheel/odometry' if '", LaunchConfiguration('use_ekf'),
+                "' == 'true' else '/odom'",
+            ])),
+        ],
     )
 
     ekf_node = Node(
@@ -101,7 +107,7 @@ def generate_launch_description():
             {'use_sim_time': LaunchConfiguration('use_sim_time')},
         ],
         remappings=[
-            ('odometry/filtered', '/odometry/filtered'),
+            ('odometry/filtered', '/odom'),
         ],
         condition=IfCondition(LaunchConfiguration('use_ekf')),
     )

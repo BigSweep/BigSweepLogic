@@ -1,0 +1,273 @@
+<?xml version="1.0"?>
+<sdf version="1.7">
+  <!--
+    Native Gazebo model matching rectangular_robot.urdf.xacro.
+    The model origin is base_footprint, at ground level between the rear wheels.
+  -->
+  <model name="rectangular_robot" canonical_link="base_link">
+    <static>false</static>
+    <self_collide>false</self_collide>
+
+    <link name="base_link">
+      <inertial>
+        <pose>0.4 0 0.17 0 0 0</pose>
+        <mass>25.0</mass>
+        <inertia>
+          <ixx>0.7708333333</ixx><ixy>0</ixy><ixz>0</ixz>
+          <iyy>1.3541666667</iyy><iyz>0</iyz><izz>2.0833333333</izz>
+        </inertia>
+      </inertial>
+      <visual name="base_visual">
+        <pose>0.4 0 0.17 0 0 0</pose>
+        <geometry><box><size>0.8 0.6 0.1</size></box></geometry>
+        <material>
+          <ambient>0 0 1 1</ambient>
+          <diffuse>0 0 1 1</diffuse>
+        </material>
+      </visual>
+      <collision name="base_collision">
+        <pose>0.4 0 0.17 0 0 0</pose>
+        <geometry><box><size>0.8 0.6 0.1</size></box></geometry>
+      </collision>
+    </link>
+
+    <link name="left_rear_wheel">
+      <pose relative_to="base_link">0.12 0.285 0.12 1.57079632679 0 0</pose>
+      <inertial>
+        <mass>2.0</mass>
+        <inertia>
+          <ixx>0.0076166667</ixx><ixy>0</ixy><ixz>0</ixz>
+          <iyy>0.0076166667</iyy><iyz>0</iyz><izz>0.0144</izz>
+        </inertia>
+      </inertial>
+      <visual name="left_wheel_visual">
+        <geometry><cylinder><radius>0.12</radius><length>0.05</length></cylinder></geometry>
+        <material><ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse></material>
+      </visual>
+      <collision name="left_wheel_collision">
+        <geometry><cylinder><radius>0.12</radius><length>0.05</length></cylinder></geometry>
+        <surface>
+          <friction><ode><mu>1.0</mu><mu2>1.0</mu2></ode></friction>
+          <contact>
+            <ode>
+              <soft_cfm>0</soft_cfm><soft_erp>0.2</soft_erp>
+              <kp>100000000</kp><kd>100</kd>
+              <max_vel>0.01</max_vel><min_depth>0</min_depth>
+            </ode>
+          </contact>
+        </surface>
+      </collision>
+    </link>
+
+    <joint name="left_rear_wheel_joint" type="revolute">
+      <parent>base_link</parent>
+      <child>left_rear_wheel</child>
+      <axis>
+        <xyz expressed_in="base_link">0 1 0</xyz>
+        <limit><lower>-1e16</lower><upper>1e16</upper></limit>
+        <dynamics><damping>0.05</damping><friction>0.0</friction></dynamics>
+      </axis>
+    </joint>
+
+    <link name="right_rear_wheel">
+      <pose relative_to="base_link">0.12 -0.285 0.12 1.57079632679 0 0</pose>
+      <inertial>
+        <mass>2.0</mass>
+        <inertia>
+          <ixx>0.0076166667</ixx><ixy>0</ixy><ixz>0</ixz>
+          <iyy>0.0076166667</iyy><iyz>0</iyz><izz>0.0144</izz>
+        </inertia>
+      </inertial>
+      <visual name="right_wheel_visual">
+        <geometry><cylinder><radius>0.12</radius><length>0.05</length></cylinder></geometry>
+        <material><ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse></material>
+      </visual>
+      <collision name="right_wheel_collision">
+        <geometry><cylinder><radius>0.12</radius><length>0.05</length></cylinder></geometry>
+        <surface>
+          <friction><ode><mu>1.0</mu><mu2>1.0</mu2></ode></friction>
+          <contact>
+            <ode>
+              <soft_cfm>0</soft_cfm><soft_erp>0.2</soft_erp>
+              <kp>100000000</kp><kd>100</kd>
+              <max_vel>0.01</max_vel><min_depth>0</min_depth>
+            </ode>
+          </contact>
+        </surface>
+      </collision>
+    </link>
+
+    <joint name="right_rear_wheel_joint" type="revolute">
+      <parent>base_link</parent>
+      <child>right_rear_wheel</child>
+      <axis>
+        <xyz expressed_in="base_link">0 1 0</xyz>
+        <limit><lower>-1e16</lower><upper>1e16</upper></limit>
+        <dynamics><damping>0.05</damping><friction>0.0</friction></dynamics>
+      </axis>
+    </joint>
+
+    <link name="front_caster_wheel">
+      <pose relative_to="base_link">0.8 0 0.12 0 0 0</pose>
+      <inertial>
+        <mass>0.5</mass>
+        <inertia>
+          <ixx>0.00288</ixx><ixy>0</ixy><ixz>0</ixz>
+          <iyy>0.00288</iyy><iyz>0</iyz><izz>0.00288</izz>
+        </inertia>
+      </inertial>
+      <visual name="caster_visual">
+        <geometry><sphere><radius>0.12</radius></sphere></geometry>
+        <material><ambient>0.5 0.5 0.5 1</ambient><diffuse>0.5 0.5 0.5 1</diffuse></material>
+      </visual>
+      <collision name="caster_collision">
+        <geometry><sphere><radius>0.12</radius></sphere></geometry>
+        <surface>
+          <friction><ode><mu>0.01</mu><mu2>0.01</mu2></ode></friction>
+          <contact>
+            <ode>
+              <soft_cfm>0</soft_cfm><soft_erp>0.2</soft_erp>
+              <kp>100000000</kp><kd>100</kd>
+              <max_vel>0.01</max_vel><min_depth>0</min_depth>
+            </ode>
+          </contact>
+        </surface>
+      </collision>
+    </link>
+
+    <joint name="front_caster_wheel_joint" type="fixed">
+      <parent>base_link</parent>
+      <child>front_caster_wheel</child>
+    </joint>
+
+    <link name="sweeping_wheel">
+      <pose relative_to="base_link">0.8 -0.275 0.15 0 0 0</pose>
+      <inertial>
+        <mass>0.0001</mass>
+        <inertia>
+          <ixx>5.7e-7</ixx><ixy>0</ixy><ixz>0</ixz>
+          <iyy>5.7e-7</iyy><iyz>0</iyz><izz>1.125e-6</izz>
+        </inertia>
+      </inertial>
+      <visual name="sweeping_wheel_visual">
+        <geometry><cylinder><radius>0.15</radius><length>0.03</length></cylinder></geometry>
+        <material><ambient>1 0.5 0 1</ambient><diffuse>1 0.5 0 1</diffuse></material>
+      </visual>
+    </link>
+
+    <joint name="sweeping_wheel_joint" type="fixed">
+      <parent>base_link</parent>
+      <child>sweeping_wheel</child>
+    </joint>
+
+    <link name="laser_frame">
+      <pose relative_to="base_link">0.12 0 0.35 0 0 3.14159265359</pose>
+      <inertial>
+        <mass>0.1</mass>
+        <inertia>
+          <ixx>0.001</ixx><ixy>0</ixy><ixz>0</ixz>
+          <iyy>0.001</iyy><iyz>0</iyz><izz>0.001</izz>
+        </inertia>
+      </inertial>
+      <visual name="laser_visual">
+        <geometry><cylinder><radius>0.05</radius><length>0.04</length></cylinder></geometry>
+        <material><ambient>1 0 0 1</ambient><diffuse>1 0 0 1</diffuse></material>
+      </visual>
+      <collision name="laser_collision">
+        <geometry><cylinder><radius>0.05</radius><length>0.04</length></cylinder></geometry>
+      </collision>
+      <sensor name="laser" type="ray">
+        <pose>0 0 0 0 0 0</pose>
+        <always_on>true</always_on>
+        <visualize>true</visualize>
+        <update_rate>10</update_rate>
+        <ray>
+          <scan>
+            <horizontal>
+              <samples>360</samples>
+              <resolution>1</resolution>
+              <min_angle>-3.14</min_angle>
+              <max_angle>3.14</max_angle>
+            </horizontal>
+          </scan>
+          <range><min>0.3</min><max>20.0</max><resolution>0.01</resolution></range>
+        </ray>
+        <plugin name="laser_controller" filename="libgazebo_ros_ray_sensor.so">
+          <ros><remapping>~/out:=scan</remapping></ros>
+          <output_type>sensor_msgs/LaserScan</output_type>
+          <frame_name>laser_frame</frame_name>
+        </plugin>
+      </sensor>
+    </link>
+
+    <joint name="laser_joint" type="fixed">
+      <parent>base_link</parent>
+      <child>laser_frame</child>
+    </joint>
+
+    <link name="imu_link">
+      <pose relative_to="base_link">0.27 0 0.15 0 0 0</pose>
+      <inertial>
+        <mass>0.001</mass>
+        <inertia>
+          <ixx>1e-6</ixx><ixy>0</ixy><ixz>0</ixz>
+          <iyy>1e-6</iyy><iyz>0</iyz><izz>1e-6</izz>
+        </inertia>
+      </inertial>
+      <sensor name="imu_sensor" type="imu">
+        <always_on>true</always_on>
+        <update_rate>100</update_rate>
+        <visualize>false</visualize>
+        <imu>
+          <angular_velocity>
+            <x><noise type="gaussian"><mean>0</mean><stddev>2e-4</stddev><bias_mean>7.5e-6</bias_mean><bias_stddev>8e-7</bias_stddev></noise></x>
+            <y><noise type="gaussian"><mean>0</mean><stddev>2e-4</stddev><bias_mean>7.5e-6</bias_mean><bias_stddev>8e-7</bias_stddev></noise></y>
+            <z><noise type="gaussian"><mean>0</mean><stddev>2e-4</stddev><bias_mean>7.5e-6</bias_mean><bias_stddev>8e-7</bias_stddev></noise></z>
+          </angular_velocity>
+          <linear_acceleration>
+            <x><noise type="gaussian"><mean>0</mean><stddev>1.7e-2</stddev><bias_mean>0.1</bias_mean><bias_stddev>0.001</bias_stddev></noise></x>
+            <y><noise type="gaussian"><mean>0</mean><stddev>1.7e-2</stddev><bias_mean>0.1</bias_mean><bias_stddev>0.001</bias_stddev></noise></y>
+            <z><noise type="gaussian"><mean>0</mean><stddev>1.7e-2</stddev><bias_mean>0.1</bias_mean><bias_stddev>0.001</bias_stddev></noise></z>
+          </linear_acceleration>
+        </imu>
+        <plugin name="imu_controller" filename="libgazebo_ros_imu_sensor.so">
+          <ros><remapping>~/out:=imu/data_raw</remapping></ros>
+          <initial_orientation_as_reference>false</initial_orientation_as_reference>
+        </plugin>
+      </sensor>
+    </link>
+
+    <joint name="imu_joint" type="fixed">
+      <parent>base_link</parent>
+      <child>imu_link</child>
+    </joint>
+
+    <plugin name="diff_drive_controller" filename="libgazebo_ros_diff_drive.so">
+      <ros>
+        <remapping>cmd_vel:=__CMD_VEL_TOPIC__</remapping>
+        <remapping>odom:=wheel/odometry</remapping>
+      </ros>
+      <update_rate>50</update_rate>
+      <left_joint>left_rear_wheel_joint</left_joint>
+      <right_joint>right_rear_wheel_joint</right_joint>
+      <wheel_separation>0.57</wheel_separation>
+      <wheel_diameter>0.24</wheel_diameter>
+      <max_wheel_torque>30</max_wheel_torque>
+      <max_wheel_acceleration>3</max_wheel_acceleration>
+      <command_timeout>0.25</command_timeout>
+      <publish_odom>true</publish_odom>
+      <!-- robot_localization is the sole odom -> base_footprint TF authority. -->
+      <publish_odom_tf>false</publish_odom_tf>
+      <publish_wheel_tf>false</publish_wheel_tf>
+      <odometry_frame>odom</odometry_frame>
+      <robot_base_frame>base_footprint</robot_base_frame>
+    </plugin>
+
+    <plugin name="joint_state_publisher" filename="libgazebo_ros_joint_state_publisher.so">
+      <ros><remapping>~/out:=joint_states</remapping></ros>
+      <update_rate>50</update_rate>
+      <joint_name>left_rear_wheel_joint</joint_name>
+      <joint_name>right_rear_wheel_joint</joint_name>
+    </plugin>
+  </model>
+</sdf>
