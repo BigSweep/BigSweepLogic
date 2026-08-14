@@ -74,6 +74,7 @@ install(FILES
 # Install Python scripts
 install(PROGRAMS
   scripts/coverage_cleaner.py
+  scripts/opennav_coverage_executor.py
   scripts/autonomy_twist_mux.py
   scripts/exploration_supervisor.py
   scripts/frontier_selector.py

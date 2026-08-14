@@ -31,7 +31,11 @@ add_executable(${executable_name}
   src/main.cpp
 )
 
-set(library_name ${executable_name}_core)
+# Keep this backport's shared-library name distinct from Nav2's stock
+# libbt_navigator_core.so. Both packages can be present in the same sourced
+# overlay, and the dynamic loader otherwise may bind the stock executable to
+# this ABI-incompatible backported implementation.
+set(library_name backported_bt_navigator_core)
 
 set(dependencies
   rclcpp

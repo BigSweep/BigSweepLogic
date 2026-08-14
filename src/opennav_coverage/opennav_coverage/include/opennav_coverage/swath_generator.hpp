@@ -77,12 +77,20 @@ public:
   }
 
   /**
-   * @brief Main method to generate swaths, per cell without flattening
+   * @brief Main method to generate swaths in field for cell
+   * @param field Field to generate swaths from
+   * @param request Action request information
+   */
+  Swaths generateSwaths(
+    const Field & field, const opennav_coverage_msgs::msg::SwathMode & settings);
+
+  /**
+   * @brief Multi-cell overload: generate swaths across decomposed cells
    * @param cells Cells to generate swaths from
    * @param settings Action request information
-   * @return Per-cell swaths (F2CSwathsByCells) — caller calls .flatten() if needed
+   * @return Flattened swaths across all cells
    */
-  F2CSwathsByCells generateSwathsByCells(
+  Swaths generateSwaths(
     const F2CCells & cells, const opennav_coverage_msgs::msg::SwathMode & settings);
 
   /**

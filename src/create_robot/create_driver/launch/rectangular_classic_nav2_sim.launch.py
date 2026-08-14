@@ -91,6 +91,21 @@ def generate_launch_description():
         default_value='cmd_vel',
         description='Gazebo differential-drive command topic',
     )
+    coverage_robot_width_arg = DeclareLaunchArgument(
+        'coverage_robot_width',
+        default_value='0.735',
+        description='Full rectangular Nav2 footprint width in metres',
+    )
+    coverage_operation_width_arg = DeclareLaunchArgument(
+        'coverage_operation_width',
+        default_value='0.520',
+        description='Coverage width: rear wheel center spacing minus 0.05 m',
+    )
+    coverage_turning_radius_arg = DeclareLaunchArgument(
+        'coverage_turning_radius',
+        default_value='0.500',
+        description='Minimum smooth forward coverage-turn radius in metres',
+    )
 
     urdf_file = PathJoinSubstitution([
         FindPackageShare('create_description'),
@@ -188,6 +203,43 @@ def generate_launch_description():
         }.items(),
     )
 
+    coverage_server = Node(
+        package='opennav_coverage',
+        executable='opennav_coverage',
+        name='coverage_server',
+        output='screen',
+        parameters=[
+            LaunchConfiguration('params_file'),
+            {
+                'use_sim_time': True,
+                'robot_width': ParameterValue(
+                    LaunchConfiguration('coverage_robot_width'),
+                    value_type=float,
+                ),
+                'operation_width': ParameterValue(
+                    LaunchConfiguration('coverage_operation_width'),
+                    value_type=float,
+                ),
+                'min_turning_radius': ParameterValue(
+                    LaunchConfiguration('coverage_turning_radius'),
+                    value_type=float,
+                ),
+            },
+        ],
+    )
+
+    coverage_lifecycle_manager = Node(
+        package='nav2_lifecycle_manager',
+        executable='lifecycle_manager',
+        name='lifecycle_manager_coverage',
+        output='screen',
+        parameters=[{
+            'use_sim_time': True,
+            'autostart': True,
+            'node_names': ['coverage_server'],
+        }],
+    )
+
     rviz = IncludeLaunchDescription(
         PythonLaunchDescriptionSource([
             PathJoinSubstitution([
@@ -224,6 +276,9 @@ def generate_launch_description():
         spawn_y_arg,
         spawn_z_arg,
         cmd_vel_topic_arg,
+        coverage_robot_width_arg,
+        coverage_operation_width_arg,
+        coverage_turning_radius_arg,
         gazebo_server,
         gazebo_client,
         robot_state_publisher_node,
@@ -232,7 +287,14 @@ def generate_launch_description():
         RegisterEventHandler(
             OnProcessExit(
                 target_action=spawn_robot,
-                on_exit=[TimerAction(period=1.0, actions=[nav2_bringup])],
+                on_exit=[TimerAction(
+                    period=1.0,
+                    actions=[
+                        nav2_bringup,
+                        coverage_server,
+                        coverage_lifecycle_manager,
+                    ],
+                )],
             )
         ),
         rviz,
