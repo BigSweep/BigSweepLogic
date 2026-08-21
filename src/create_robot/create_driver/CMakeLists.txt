@@ -92,6 +92,7 @@ install(PROGRAMS
   scripts/monitor_motor_speeds.py
   scripts/monitor_odom.py
   scripts/log_serial_communication.py
+  scripts/motor_command_sim_adapter.py
   DESTINATION lib/${PROJECT_NAME}
 )
 

@@ -143,7 +143,9 @@ controller_server:
       simulate_ahead_time: 1.5
       rotate_to_goal_heading: True
       debug_trajectory_details: True
-      min_vel_x: 0.0
+      # Allow Nav2/DWB to sample controlled reverse motion. The velocity
+      # smoother below already limits reverse speed to -0.25 m/s.
+      min_vel_x: -0.25
       min_vel_y: 0.0
       max_vel_x: 1.0
       max_vel_y: 0.0
@@ -278,10 +280,16 @@ planner_server:
     use_sim_time: False
     planner_plugins: ["GridBased"]
     GridBased:
-      plugin: "nav2_navfn_planner/NavfnPlanner"
+      plugin: "nav2_smac_planner/SmacPlanner2D"
       tolerance: 0.7
-      use_astar: true
       allow_unknown: true
+      downsample_costmap: false
+      downsampling_factor: 1
+      max_iterations: 1000000
+      max_on_approach_iterations: 1000
+      max_planning_time: 2.0
+      cost_travel_multiplier: 2.0
+      use_final_approach_orientation: true
 
 smoother_server:
   ros__parameters:

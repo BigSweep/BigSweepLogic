@@ -13,7 +13,7 @@ from launch.actions import (
     SetEnvironmentVariable,
     TimerAction,
 )
-from launch.conditions import IfCondition
+from launch.conditions import IfCondition, UnlessCondition
 from launch.event_handlers import OnProcessExit
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration, PathJoinSubstitution, Command, PythonExpression
@@ -57,9 +57,9 @@ def generate_launch_description():
         default_value=PathJoinSubstitution([
             FindPackageShare('generic_motor_driver'),
             'config',
-            'nav2_params_sim.yaml',
+            'nav2_params.yaml',
         ]),
-        description='Nav2 params file for simulation',
+        description='Real robot Nav2 params file, rewritten to use simulation time',
     )
     spawn_x_arg = DeclareLaunchArgument(
         'spawn_x',
@@ -78,8 +78,32 @@ def generate_launch_description():
     )
     cmd_vel_topic_arg = DeclareLaunchArgument(
         'cmd_vel_topic',
-        default_value='cmd_vel',
+        default_value='cmd_vel_motor_sim',
         description='Gazebo differential-drive command topic',
+    )
+    use_motor_command_adapter_arg = DeclareLaunchArgument(
+        'use_motor_command_adapter',
+        default_value='True',
+        description=(
+            'Route cmd_vel through generic_motor_driver motor polarity/wiring '
+            'math before Gazebo'
+        ),
+    )
+    motor_adapter_input_topic_arg = DeclareLaunchArgument(
+        'motor_adapter_input_topic',
+        default_value='/cmd_vel',
+        description=(
+            'Velocity topic to convert into simulated physical motor-channel '
+            'commands'
+        ),
+    )
+    sim_motor_speeds_topic_arg = DeclareLaunchArgument(
+        'sim_motor_speeds_topic',
+        default_value='/sim_motor_speeds',
+        description=(
+            'Reconstructed [M1, M2] integer motor command topic for '
+            'simulation/replay checks'
+        ),
     )
 
     urdf_file = PathJoinSubstitution([
@@ -134,17 +158,91 @@ def generate_launch_description():
         ],
     )
 
-    nav2_bringup = IncludeLaunchDescription(
+    motor_command_adapter = Node(
+        package='generic_motor_driver',
+        executable='motor_command_sim_adapter.py',
+        name='motor_command_sim_adapter',
+        output='screen',
+        condition=IfCondition(LaunchConfiguration('use_motor_command_adapter')),
+        parameters=[{
+            'input_topic': LaunchConfiguration('motor_adapter_input_topic'),
+            'output_topic': PythonExpression([
+                "'/' + '", LaunchConfiguration('cmd_vel_topic'), "'"
+            ]),
+            'motor_speeds_topic': LaunchConfiguration('sim_motor_speeds_topic'),
+            'wheel_base': 0.61,
+            'linear_command_sign': -1.0,
+            'invert_left_motor': False,
+            'invert_right_motor': True,
+            'swap_motors': True,
+            'max_motor_speed': 980.0,
+            'use_sim_time': True,
+        }],
+    )
+
+    twist_mux_node = Node(
+        package='generic_motor_driver',
+        executable='autonomy_twist_mux.py',
+        name='autonomy_twist_mux',
+        output='screen',
+        parameters=[{
+            'use_sim_time': True,
+            'output_topic': '/cmd_vel',
+            'joystick_topic': '/cmd_vel_joy',
+            'behavior_topic': '/cmd_vel_behaviors',
+            'wall_topic': '/cmd_vel_opencv_mapping',
+            'navigation_topic': '/cmd_vel_navigation',
+        }],
+    )
+
+    slam_toolbox_node = Node(
+        parameters=[
+            PathJoinSubstitution([
+                FindPackageShare('generic_motor_driver'),
+                'config',
+                'mapper_params_online_async.yaml',
+            ]),
+            {'use_sim_time': True},
+        ],
+        package='slam_toolbox',
+        executable='async_slam_toolbox_node',
+        name='slam_toolbox',
+        output='screen',
+        remappings=[
+            ('/scan', 'scan'),
+            ('/map', 'map'),
+            ('/map_metadata', 'map_metadata'),
+        ],
+        condition=IfCondition(LaunchConfiguration('slam')),
+    )
+
+    localization_launch = IncludeLaunchDescription(
         PythonLaunchDescriptionSource([
             PathJoinSubstitution([
                 FindPackageShare('nav2_bringup'),
                 'launch',
-                'bringup_launch.py',
+                'localization_launch.py',
+            ])
+        ]),
+        condition=UnlessCondition(LaunchConfiguration('slam')),
+        launch_arguments={
+            'map': LaunchConfiguration('map'),
+            'use_sim_time': 'True',
+            'params_file': LaunchConfiguration('params_file'),
+            'autostart': 'True',
+            'use_composition': 'False',
+        }.items(),
+    )
+
+    nav2_navigation = IncludeLaunchDescription(
+        PythonLaunchDescriptionSource([
+            PathJoinSubstitution([
+                FindPackageShare('generic_motor_driver'),
+                'launch',
+                'navigation_launch_mux.launch.py',
             ])
         ]),
         launch_arguments={
-            'slam': LaunchConfiguration('slam'),
-            'map': LaunchConfiguration('map'),
             'use_sim_time': 'True',
             'params_file': LaunchConfiguration('params_file'),
             'autostart': 'True',
@@ -185,14 +283,28 @@ def generate_launch_description():
         spawn_y_arg,
         spawn_z_arg,
         cmd_vel_topic_arg,
+        use_motor_command_adapter_arg,
+        motor_adapter_input_topic_arg,
+        sim_motor_speeds_topic_arg,
         gazebo_server,
         gazebo_client,
         robot_state_publisher_node,
         spawn_robot,
+        motor_command_adapter,
         RegisterEventHandler(
             OnProcessExit(
                 target_action=spawn_robot,
-                on_exit=[TimerAction(period=1.0, actions=[nav2_bringup])],
+                on_exit=[
+                    TimerAction(
+                        period=1.0,
+                        actions=[
+                            twist_mux_node,
+                            slam_toolbox_node,
+                            localization_launch,
+                            nav2_navigation,
+                        ],
+                    )
+                ],
             )
         ),
         rviz,
