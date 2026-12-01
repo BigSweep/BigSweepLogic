@@ -158,7 +158,7 @@ def parse_args(argv: Optional[Iterable[str]] = None):
     )
     parser.add_argument(
         '--topic',
-        default='/cmd_vel',
+        default='/cmd_vel_calibration',
         help='Twist command topic. Default: /cmd_vel.',
     )
     parser.add_argument(

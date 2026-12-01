@@ -22,6 +22,7 @@ setup(
     entry_points={
         'console_scripts': [
             'run_manager_gui = robot_run_manager.main:main',
+            'camera_level_gui = robot_run_manager.camera_level:main',
             'validate_run = robot_run_manager.dataset:main',
             'analyze_physics_bag = robot_run_manager.physics_analysis:main',
             'angular_calibration = robot_run_manager.angular_calibration:main',

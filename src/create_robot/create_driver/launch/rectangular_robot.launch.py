@@ -116,6 +116,12 @@ def generate_launch_description():
     )
 
     # Generic motor driver with rectangular robot parameters
+    drive_authority = Node(
+        package='generic_motor_driver', executable='drive_command_authority.py',
+        name='drive_command_authority', output='screen',
+        parameters=[{'mode': 'manual', 'command_frame': 'base_footprint'}],
+    )
+
     motor_driver_node = Node(
         package='generic_motor_driver',
         executable='generic_motor_driver',
@@ -191,12 +197,12 @@ def generate_launch_description():
         output='screen',
         parameters=[
             PathJoinSubstitution([
-                FindPackageShare('teleop_twist_joy'),
+                FindPackageShare('generic_motor_driver'),
                 'config',
-                'xbox.config.yaml'
+                'xbox_twist_mux.config.yaml'
             ])
         ],
-        remappings=[('/cmd_vel', '/cmd_vel')]
+        remappings=[('/cmd_vel', '/cmd_vel_joy')]
     )
 
     # Optional relay button mapping node (requires joy_teleop package).
@@ -258,6 +264,7 @@ def generate_launch_description():
         # Nodes
         robot_state_publisher_node,
         motor_driver_node,
+        drive_authority,
         d455_launch,
         relay_controller_node,
         ekf_node,

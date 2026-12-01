@@ -14,6 +14,7 @@ Software License Agreement (BSD)
 #include <atomic>
 
 #include "rclcpp/rclcpp.hpp"
+#include "std_srvs/srv/trigger.hpp"
 #include "sensor_msgs/msg/imu.hpp"
 #include "std_msgs/msg/bool.hpp"
 #include "std_msgs/msg/u_int8_multi_array.hpp"
@@ -47,6 +48,11 @@ private:
   
   rclcpp::TimerBase::SharedPtr status_timer_;
   rclcpp::TimerBase::SharedPtr serial_timer_;
+  rclcpp::TimerBase::SharedPtr heartbeat_timer_;
+  rclcpp::Subscription<std_msgs::msg::Bool>::SharedPtr stop_sub_;
+  rclcpp::Service<std_srvs::srv::Trigger>::SharedPtr reset_stop_srv_;
+  bool relay_stop_latched_{true};
+  bool watchdog_firmware_confirmed_{false};
   
   // Messages
   std_msgs::msg::UInt8MultiArray relay_status_msg_;

@@ -1,3 +1,5 @@
+#include "relay_watchdog.h"
+RelayWatchdog relay_watchdog;
 /*
  * 4-Channel Relay Controller for Arduino DUE
  * Communicates with ROS2 via Serial
@@ -89,6 +91,7 @@ void setup() {
   
   // Send ready message
   Serial.println("RELAY_CONTROLLER_READY");
+  Serial.println("RELAY_WATCHDOG_READY:500:RESET");
 }
 
 void loop() {
@@ -99,6 +102,12 @@ void loop() {
     stringComplete = false;
   }
 
+  relay_watchdog.expire(millis());
+  if (!relay_watchdog.healthy(millis()) &&
+      (relay1_state || relay2_state || relay3_state || relay4_state)) {
+    setRelay(1, false); setRelay(2, false); setRelay(3, false); setRelay(4, false);
+    Serial.println("RELAY_WATCHDOG_STOP");
+  }
   publishImuIfDue();
   
   // Small delay
@@ -108,11 +117,15 @@ void loop() {
 void serialEvent() {
   while (Serial.available()) {
     char inChar = (char)Serial.read();
-    
     if (inChar == '\n' || inChar == '\r') {
-      stringComplete = true;
-    } else {
+      if (inputString.length() > 0) { processCommand(inputString); inputString = ""; }
+      stringComplete = false;
+    } else if (inputString.length() < 128) {
       inputString += inChar;
+    } else {
+      inputString = "";
+      setRelay(1, false); setRelay(2, false); setRelay(3, false); setRelay(4, false);
+      Serial.println("RELAY_WATCHDOG_STOP");
     }
   }
 }
@@ -148,6 +161,16 @@ void processCommand(String command) {
 }
 
 void processSingleCommand(String command) {
+  if (command == "RESET_LEASE") {
+    setRelay(1, false); setRelay(2, false); setRelay(3, false); setRelay(4, false);
+    relay_watchdog.reset(millis());
+    Serial.println("RELAY_LEASE_RESET");
+    return;
+  }
+  if (command == "HEARTBEAT") {
+    relay_watchdog.heartbeat(millis());
+    return;
+  }
   if (command == "RELAY1_ON") {
     setRelay(1, true);
   }
@@ -196,6 +219,10 @@ void processSingleCommand(String command) {
 }
 
 void setRelay(int relayNum, bool state) {
+  if (state && !relay_watchdog.healthy(millis())) {
+    Serial.println("ERROR: Relay heartbeat lease required");
+    return;
+  }
   int pin;
   bool* relayState;
   

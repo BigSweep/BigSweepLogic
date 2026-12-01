@@ -2,6 +2,7 @@
 
 import json
 import math
+import uuid
 
 import rclpy
 from action_msgs.msg import GoalStatus
@@ -9,7 +10,7 @@ from geometry_msgs.msg import PoseStamped
 from nav2_msgs.action import NavigateToPose
 from rclpy.action import ActionClient
 from rclpy.node import Node
-from rclpy.qos import qos_profile_sensor_data
+from rclpy.qos import qos_profile_sensor_data, QoSProfile, DurabilityPolicy
 from sensor_msgs.msg import LaserScan
 from std_msgs.msg import String
 from std_srvs.srv import SetBool, Trigger
@@ -22,6 +23,13 @@ class ExplorationSupervisor(Node):
 
     def __init__(self):
         super().__init__('exploration_supervisor')
+        self.drive_stop_pub = self.create_publisher(
+            String, '/drive/stop_requests', QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL))
+        self.drive_stop_source = 'exploration-' + uuid.uuid4().hex
+        self.drive_stop_sequence = 0
+        self.drive_stop_asserted = False
+        self.drive_stop_release_pending = False
+        self.create_subscription(String, '/drive_authority/status', self.drive_stop_ack, 1)
         self.declare_parameter('auto_start', True)
         self.declare_parameter('cycle_frequency', 2.0)
         self.declare_parameter('handoff_delay', 0.75)
@@ -249,6 +257,8 @@ class ExplorationSupervisor(Node):
     def set_enabled_callback(self, request, response):
         self.enabled = bool(request.data)
         if self.enabled:
+            if not self.emergency_stopped:
+                self.request_drive_stop(False)
             self.paused = False
             self.transition('STARTUP', 'operator enabled exploration')
         else:
@@ -263,6 +273,8 @@ class ExplorationSupervisor(Node):
             self.stop_motion('operator paused exploration', keep_enabled=True)
             self.transition('PAUSED', 'operator paused exploration')
         elif self.enabled:
+            if not self.emergency_stopped:
+                self.request_drive_stop(False)
             self.transition('STARTUP', 'operator resumed exploration')
         response.success = True
         response.message = 'exploration paused' if self.paused else 'exploration resumed'
@@ -274,6 +286,7 @@ class ExplorationSupervisor(Node):
             self.stop_motion('autonomous emergency stop', keep_enabled=True)
             self.transition('EMERGENCY_STOP', 'autonomous emergency stop asserted')
         elif self.enabled and not self.paused:
+            self.request_drive_stop(False)
             self.transition('STARTUP', 'autonomous emergency stop cleared')
         response.success = True
         response.message = (
@@ -484,6 +497,7 @@ class ExplorationSupervisor(Node):
             self.nav_goal_handle.cancel_goal_async()
 
     def stop_motion(self, reason, keep_enabled=False):
+        self.request_drive_stop(True)
         self.cancel_navigation()
         self.nav_token += 1
         self.disable_wall_follower()
@@ -491,9 +505,37 @@ class ExplorationSupervisor(Node):
             self.enabled = False
             self.transition('STOPPED', reason)
 
+    def request_drive_stop(self, asserted):
+        if asserted:
+            self.drive_stop_asserted = True
+            self.drive_stop_release_pending = False
+        elif self.drive_stop_asserted:
+            # Do not overwrite a revocation until the final authority saw it.
+            self.drive_stop_release_pending = True
+        self.publish_drive_stop()
+
+    def drive_stop_ack(self, msg):
+        try:
+            status = json.loads(msg.data)
+            acknowledged = self.drive_stop_source in status.get('stop_sources', [])
+        except (ValueError, TypeError, AttributeError):
+            return
+        if acknowledged and self.drive_stop_release_pending:
+            self.drive_stop_release_pending = False
+            self.drive_stop_asserted = False
+            self.publish_drive_stop()
+
+    def publish_drive_stop(self):
+        self.drive_stop_sequence += 1
+        self.drive_stop_pub.publish(String(data=json.dumps({
+            'source': self.drive_stop_source, 'sequence': self.drive_stop_sequence,
+            'asserted': self.drive_stop_asserted})))
+
     def publish_status(self):
+        self.publish_drive_stop()
         msg = String()
         msg.data = json.dumps({
+            'session': self.drive_stop_source,
             'state': self.state,
             'reason': self.reason,
             'enabled': self.enabled,

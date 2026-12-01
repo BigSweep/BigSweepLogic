@@ -27,6 +27,8 @@ def generate_launch_description():
 
         DeclareLaunchArgument('wheel_covariance_file', default_value=PathJoinSubstitution([
             FindPackageShare('generic_motor_driver'), 'config', 'wheel_odometry_covariance.yaml'])),
+        Node(package='generic_motor_driver', executable='drive_command_authority.py',
+             name='drive_command_authority', parameters=[{'mode': 'manual'}]),
         generic_motor_driver_node,
     ])
 

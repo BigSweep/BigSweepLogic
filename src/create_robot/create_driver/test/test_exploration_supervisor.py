@@ -39,3 +39,22 @@ def test_replacement_requires_materially_shorter_path():
 def test_replacement_rejects_missing_or_nonfinite_costs():
     assert not Supervisor.replacement_is_material(None, 10.0, 0.40)
     assert not Supervisor.replacement_is_material(10.0, float('nan'), 0.40)
+
+
+def test_supervisor_holds_revocation_until_its_own_source_is_acknowledged():
+    import json
+    from types import SimpleNamespace, MethodType
+    from std_msgs.msg import String
+    sent=[]
+    supervisor=SimpleNamespace(drive_stop_source='supervisor-test',drive_stop_sequence=0,
+        drive_stop_asserted=False,drive_stop_release_pending=False,
+        drive_stop_pub=SimpleNamespace(publish=lambda m:sent.append(json.loads(m.data))))
+    supervisor.publish_drive_stop=MethodType(Supervisor.publish_drive_stop,supervisor)
+    Supervisor.request_drive_stop(supervisor,True)
+    Supervisor.request_drive_stop(supervisor,False)
+    assert sent[-1]['asserted']
+    Supervisor.drive_stop_ack(supervisor,String(data=json.dumps({'stop_sources':['another-source']})))
+    assert sent[-1]['asserted']
+    Supervisor.drive_stop_ack(supervisor,String(data=json.dumps({'stop_sources':['supervisor-test']})))
+    assert sent[-1]['asserted'] is False
+    assert len({m['sequence'] for m in sent})==len(sent)

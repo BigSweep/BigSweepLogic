@@ -42,7 +42,7 @@ def generate_launch_description():
             'piloting': {
                 'type': 'topic',
                 'interface_type': 'geometry_msgs/msg/Twist',
-                'topic_name': 'cmd_vel',
+                'topic_name': '/cmd_vel_joy',
                 'deadman_buttons': [],
                 'axis_mappings': {
                     'linear-x': {

@@ -30,6 +30,7 @@ POSSIBILITY OF SUCH DAMAGE.
 #define GENERIC_MOTOR_DRIVER__GENERIC_MOTOR_DRIVER_H_
 
 #include <array>
+#include <chrono>
 #include <string>
 #include <vector>
 #include <mutex>
@@ -39,6 +40,9 @@ POSSIBILITY OF SUCH DAMAGE.
 #include "diagnostic_updater/diagnostic_updater.hpp"
 #include "geometry_msgs/msg/transform_stamped.hpp"
 #include "geometry_msgs/msg/twist.hpp"
+#include "geometry_msgs/msg/twist_stamped.hpp"
+#include "std_msgs/msg/bool.hpp"
+#include "std_srvs/srv/trigger.hpp"
 #include "nav_msgs/msg/odometry.hpp"
 #include "rclcpp/rclcpp.hpp"
 #include "sensor_msgs/msg/joint_state.hpp"
@@ -87,7 +91,23 @@ private:
   rclcpp::node_interfaces::OnSetParametersCallbackHandle::SharedPtr covariance_callback_;
   
   // ROS2 interfaces
-  rclcpp::Subscription<geometry_msgs::msg::Twist>::SharedPtr cmd_vel_sub_;
+  rclcpp::Subscription<geometry_msgs::msg::TwistStamped>::SharedPtr cmd_vel_sub_;
+  rclcpp::Subscription<std_msgs::msg::Bool>::SharedPtr drive_stop_sub_;
+  rclcpp::Publisher<std_msgs::msg::String>::SharedPtr drive_status_pub_;
+  rclcpp::Service<std_srvs::srv::Trigger>::SharedPtr drive_reset_srv_;
+  bool drive_stop_latched_{true};
+  std::string drive_stop_reason_{"startup"};
+  std::string drive_session_;
+  uint64_t drive_fault_generation_{0};
+  double encoder_timeout_{0.3};
+  int64_t command_epoch_ns_{0};
+  int64_t last_command_stamp_ns_{0};
+  bool have_drive_command_{false};
+  std::chrono::steady_clock::time_point last_command_receipt_;
+  std::chrono::steady_clock::time_point last_absolute_encoder_receipt_;
+  void latchDriveStop(const std::string& reason);
+  bool encoderFresh() const;
+  void publishDriveStatus();
   rclcpp::Publisher<nav_msgs::msg::Odometry>::SharedPtr odom_pub_;
   rclcpp::Publisher<sensor_msgs::msg::JointState>::SharedPtr joint_state_pub_;
   rclcpp::Publisher<std_msgs::msg::Int32MultiArray>::SharedPtr motor_speeds_pub_;
@@ -154,7 +174,7 @@ private:
   bool updateOdometry();
   
   // ROS2 callbacks
-  void cmdVelCallback(geometry_msgs::msg::Twist::UniquePtr msg);
+  void cmdVelCallback(geometry_msgs::msg::TwistStamped::UniquePtr command);
   void resetOdometryCallback(const std::shared_ptr<std_srvs::srv::Empty::Request> request,
                              std::shared_ptr<std_srvs::srv::Empty::Response> response);
   

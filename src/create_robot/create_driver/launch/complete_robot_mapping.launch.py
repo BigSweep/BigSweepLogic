@@ -406,30 +406,25 @@ def generate_launch_description():
         output='screen',
         parameters=[
             PathJoinSubstitution([
-                FindPackageShare('teleop_twist_joy'),
+                FindPackageShare('generic_motor_driver'),
                 'config',
-                'xbox.config.yaml'
+                'xbox_twist_mux.config.yaml'
             ])
         ],
-        remappings=[('/cmd_vel', '/cmd_vel')],
+        remappings=[('/cmd_vel', '/cmd_vel_joy')],
         condition=UnlessCondition(use_twist_mux),
     )
 
-    # Mux: joystick (100) > behaviors (50) > navigation (10) -> /cmd_vel
+    # All physical sources enter the single authority; startup remains disarmed.
     twist_mux_node = Node(
-        package='generic_motor_driver',
-        executable='autonomy_twist_mux.py',
-        name='autonomy_twist_mux',
-        output='screen',
-        parameters=[{
-            'use_sim_time': LaunchConfiguration('use_sim_time'),
-            'output_topic': '/cmd_vel',
-            'joystick_topic': '/cmd_vel_joy',
-            'behavior_topic': '/cmd_vel_behaviors',
-            'wall_topic': '/cmd_vel_opencv_mapping',
-            'navigation_topic': '/cmd_vel_navigation',
-        }],
-        condition=IfCondition(use_twist_mux),
+        package='generic_motor_driver', executable='drive_command_authority.py',
+        name='drive_command_authority', output='screen',
+        parameters=[{'mode': PythonExpression([
+            "'autonomy' if '", LaunchConfiguration('use_exploration_supervisor'),
+            "' == 'true' else 'navigation' if '", LaunchConfiguration('use_nav2'),
+            "' == 'true' else 'wall' if '", LaunchConfiguration('use_opencv_mapping_driver'),
+            "' == 'true' else 'manual'"
+        ])}],
     )
 
     opencv_mapping_driver_node = Node(

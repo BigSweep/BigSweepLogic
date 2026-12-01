@@ -25,11 +25,13 @@ import socket
 import subprocess
 import sys
 import time
+import uuid
 
-from rcl_interfaces.srv import GetParameters
-from rclpy.parameter import parameter_value_to_python
+from rcl_interfaces.srv import GetParameters, SetParametersAtomically
+from rclpy.parameter import Parameter, parameter_value_to_python
+from rclpy.qos import QoSProfile, ReliabilityPolicy, DurabilityPolicy
 from geometry_msgs.msg import Twist
-from std_srvs.srv import Empty
+from std_srvs.srv import Empty, Trigger, SetBool
 from std_msgs.msg import String
 from PyQt5.QtCore import QProcess, QProcessEnvironment, QSettings, QTimer, Qt
 from PyQt5.QtGui import QColor, QTextCursor
@@ -67,6 +69,7 @@ from robot_run_manager.hardware_telemetry import HARDWARE_TOPIC, INVENTORY_TOPIC
 from robot_run_manager.scan_health import (
     FILTER_PARAMETER_NAMES, filter_settings_errors, scan_checks,
 )
+from robot_run_manager.camera_level_widget import CameraLevelWidget
 from robot_run_manager.lidar import LidarController
 from robot_run_manager.behavior_tree import SupervisorTree
 
@@ -265,6 +268,13 @@ HIDDEN_SUPERVISOR_EXPLORATION_ACTIONS = {
 }
 
 RECORD_TOPICS = [
+    '/drive/cmd_vel',
+    '/drive/status',
+    '/drive_authority/status',
+    '/drive/emergency_stop',
+    '/drive/stop_requests',
+    '/cmd_vel_calibration',
+    '/cmd_vel_joy',
     '/cmd_vel',
     '/motor_speeds',
     '/serial_tx',
@@ -924,6 +934,16 @@ def replay_bag_arguments(bag_directory, qos_overrides):
         '--qos-profile-overrides-path',
         str(qos_overrides),
     ])
+    # Recorded control traffic is evidence, never a live drive source.
+    control_topics = (
+        '/drive/cmd_vel', '/drive/status', '/drive_authority/status', '/drive/emergency_stop', '/drive/stop_requests',
+        '/cmd_vel', '/cmd_vel_joy', '/cmd_vel_calibration', '/cmd_vel_navigation',
+        '/cmd_vel_behaviors', '/cmd_vel_opencv_mapping', '/cmd_vel_muxed',
+        '/geometry/cmd_vel_request', '/geometry/checked_cmd_vel', '/velocity_safety/emergency_stop',
+        '/relay1', '/relay2', '/relay3', '/relay4', '/relay_all', '/relay_command',
+    )
+    arguments.append('--remap')
+    arguments.extend(topic + ':=/replay' + topic for topic in control_topics)
     return arguments
 
 
@@ -941,7 +961,20 @@ class RunManagerWindow(QMainWindow):
     def __init__(self, ros_node):
         super().__init__()
         self.ros_node = ros_node
+        # Legacy /cmd_vel is simulation-only. Physical drive accepts only the authority's stamped output.
         self.cmd_vel_publisher = ros_node.create_publisher(Twist, '/cmd_vel', 10)
+        stop_qos = QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE,
+                             durability=DurabilityPolicy.TRANSIENT_LOCAL)
+        self.drive_stop_publisher = ros_node.create_publisher(String, '/drive/stop_requests', stop_qos)
+        self.drive_stop_source = 'gui-' + uuid.uuid4().hex
+        self.drive_stop_sequence = 0
+        self.drive_stop_asserted = False
+        self.drive_stop_sent_at = -float('inf')
+        self.drive_state = None
+        self.drive_state_received = -float('inf')
+        self.drive_clients = {}
+        self.drive_status_subscription = ros_node.create_subscription(
+            String, '/drive_authority/status', self._drive_status_callback, 1)
         self.workspace = find_workspace()
         os.environ.setdefault(
             'ROBOT_RUN_MANAGER_ACTIVE_NAV2_PARAMS',
@@ -1076,6 +1109,7 @@ class RunManagerWindow(QMainWindow):
         title.setAlignment(Qt.AlignCenter)
         title.setStyleSheet('font-size: 24px; font-weight: bold;')
         root_layout.addWidget(title)
+        root_layout.addWidget(self._build_drive_controls())
 
         role_layout = QGridLayout()
         role_layout.addWidget(QLabel('This machine:'), 0, 0)
@@ -1311,10 +1345,128 @@ class RunManagerWindow(QMainWindow):
 
         tabs.addTab(self._build_configuration_tab(), 'Configuration')
         tabs.addTab(self._build_behavior_tree_tab(), 'Behavior Tree')
+        self.camera_level_widget = CameraLevelWidget(self.ros_node)
+        tabs.addTab(self.camera_level_widget, 'Camera Level')
         self.setCentralWidget(tabs)
         status = QStatusBar()
         status.showMessage('Ready for preflight')
         self.setStatusBar(status)
+
+    def _build_drive_controls(self):
+        box = QGroupBox('Physical drive authority')
+        layout = QGridLayout(box)
+        self.drive_status_label = QLabel('OFFLINE — motor commands disabled')
+        self.drive_status_label.setWordWrap(True)
+        layout.addWidget(self.drive_status_label, 0, 0, 1, 4)
+        self.drive_mode_selector = QComboBox()
+        self.drive_mode_selector.addItems(['manual', 'navigation', 'wall', 'autonomy', 'calibration'])
+        self.drive_mode_selector.currentTextChanged.connect(self._drive_mode_changed)
+        self.drive_reset_button = QPushButton('Reset stop')
+        self.drive_reset_button.clicked.connect(self._reset_drive_stop)
+        self.drive_arm_button = QPushButton('Arm drive')
+        self.drive_arm_button.clicked.connect(lambda: self._enable_drive(True))
+        self.drive_disarm_button = QPushButton('Disarm drive')
+        self.drive_disarm_button.clicked.connect(lambda: self._enable_drive(False))
+        for column, control in enumerate((self.drive_mode_selector, self.drive_reset_button,
+                                          self.drive_arm_button, self.drive_disarm_button)):
+            layout.addWidget(control, 1, column)
+            control.setEnabled(False)
+        note = QLabel('Start the stack, select a mode, reset, then arm. After a power-switch stop, '
+                      'stop/disarm software before restoring 12 V. Switch position is not sensed.')
+        note.setWordWrap(True)
+        layout.addWidget(note, 2, 0, 1, 4)
+        return box
+
+    def _drive_status_callback(self, msg):
+        try:
+            data = json.loads(msg.data)
+            if (data.get('state') not in ('LATCHED', 'DISARMED', 'ARMED') or
+                    data.get('mode') not in ('manual', 'navigation', 'wall', 'autonomy', 'calibration') or
+                    not isinstance(data.get('reason'), str) or
+                    type(data.get('reset_pending')) is not bool or
+                    type(data.get('driver_fresh')) is not bool):
+                return
+        except (ValueError, AttributeError):
+            return
+        self.drive_state = data
+        self.drive_state_received = time.monotonic()
+
+    def _refresh_drive_status(self):
+        fresh = time.monotonic() - self.drive_state_received <= .5
+        if not fresh or self.drive_state is None:
+            self.drive_status_label.setText('OFFLINE / STALE — no fresh drive authority status')
+            for widget in (self.drive_mode_selector, self.drive_reset_button,
+                           self.drive_arm_button, self.drive_disarm_button):
+                widget.setEnabled(False)
+            return
+        state = self.drive_state
+        self.drive_status_label.setText(
+            f"{state['state']} • {state['mode']} • {state['reason']}")
+        armed = state['state'] == 'ARMED'
+        allowed = self._is_real_robot_role()
+        self.drive_mode_selector.blockSignals(True)
+        self.drive_mode_selector.setCurrentText(state['mode'])
+        self.drive_mode_selector.blockSignals(False)
+        self.drive_mode_selector.setEnabled(allowed and not armed and not state['reset_pending'])
+        self.drive_reset_button.setEnabled(allowed and not armed and not state['reset_pending'])
+        self.drive_arm_button.setEnabled(allowed and self.preflight_passed and
+                                         bool(self.operator_input.text().strip()) and
+                                         state['state'] == 'DISARMED' and state['driver_fresh'])
+        self.drive_disarm_button.setEnabled(allowed)
+
+    def _drive_call(self, service_type, name, request):
+        client = self.drive_clients.get(name)
+        if client is None:
+            client = self.ros_node.create_client(service_type, name)
+            self.drive_clients[name] = client
+        if not client.service_is_ready():
+            self.output.appendPlainText('Drive service unavailable: ' + name)
+            return
+        future = client.call_async(request)
+
+        def finished(result):
+            try:
+                response = result.result()
+                if hasattr(response, 'result'):
+                    response = response.result
+                success = getattr(response, 'success', getattr(response, 'successful', False))
+                text = getattr(response, 'message', getattr(response, 'reason', ''))
+                self.output.appendPlainText(f"Drive {'request accepted' if success else 'request rejected'}: {text}")
+            except Exception as error:
+                self.output.appendPlainText('Drive service failed: ' + str(error))
+        future.add_done_callback(finished)
+
+    def _send_drive_stop(self, asserted):
+        self.drive_stop_asserted = asserted
+        self.drive_stop_sequence += 1
+        self.drive_stop_sent_at = time.monotonic()
+        self.drive_stop_publisher.publish(String(data=json.dumps({
+            'source': self.drive_stop_source, 'sequence': self.drive_stop_sequence,
+            'asserted': asserted})))
+
+    def _reset_drive_stop(self):
+        if self.drive_stop_asserted and (
+                not self.drive_state or self.drive_stop_source not in self.drive_state.get('stop_sources', [])):
+            self.output.appendPlainText('Wait for the drive authority to acknowledge this stop before reset.')
+            return
+        self.stop_timer.stop()
+        self._send_drive_stop(False)
+        self._drive_call(Trigger, '/drive_authority/reset', Trigger.Request())
+
+    def _enable_drive(self, enabled):
+        if enabled and (not self._is_real_robot_role() or not self.preflight_passed or
+                        not self.operator_input.text().strip()):
+            QMessageBox.warning(self, 'Preflight required',
+                                'Select Real robot, pass preflight and enter the operator before arming.')
+            return
+        if enabled and not self._confirm_motion_test('drive arming', 'permit new commands from the selected mode'):
+            return
+        self._drive_call(SetBool, '/drive_authority/set_enabled', SetBool.Request(data=enabled))
+
+    def _drive_mode_changed(self, mode):
+        request = SetParametersAtomically.Request(
+            parameters=[Parameter('mode', value=mode).to_parameter_msg()])
+        self._drive_call(SetParametersAtomically, '/drive_command_authority/set_parameters_atomically', request)
 
     def _build_configuration_tab(self):
         page = QWidget()
@@ -1560,6 +1712,9 @@ class RunManagerWindow(QMainWindow):
     def _spin_ros_once(self):
         rclpy.spin_once(self.ros_node, timeout_sec=0.0)
         self._tick_lidar()
+        if time.monotonic() - self.drive_stop_sent_at >= .1:
+            self._send_drive_stop(self.drive_stop_asserted)
+        self._refresh_drive_status()
 
     def _tick_behavior_tree(self):
         self.supervisor_tree.tick()
@@ -2434,15 +2589,14 @@ class RunManagerWindow(QMainWindow):
                 'Xbox teleoperation requires /dev/input/js0.',
             )
             return
+        if self.ros_node.get_publishers_info_by_topic('/cmd_vel_joy'):
+            self.output.appendPlainText('Joystick command publisher already exists in the robot stack.')
+            return
         self._start_process(
-            'xbox_teleop',
-            'ros2',
-            [
-                'launch',
-                'teleop_twist_joy',
-                'teleop-launch.py',
-                'joy_config:=xbox',
-            ],
+            'xbox_teleop', 'ros2',
+            ['run', 'teleop_twist_joy', 'teleop_node', '--ros-args',
+             '--params-file', str(self.workspace / 'src/create_robot/create_driver/config/xbox_twist_mux.config.yaml'),
+             '-r', '/cmd_vel:=/cmd_vel_joy'],
         )
 
     def stop_xbox_teleop(self):
@@ -3816,9 +3970,14 @@ class RunManagerWindow(QMainWindow):
         self.mark_event(event_name)
 
     def _calibration_command_topic(self):
-        return '/cmd_vel'
+        return '/cmd_vel_calibration' if self._is_real_robot_role() else '/cmd_vel'
 
     def start_linear_calibration(self):
+        if self._is_real_robot_role() and (
+                self.drive_state is None or time.monotonic() - self.drive_state_received > .5 or
+                self.drive_state.get('state') != 'ARMED' or self.drive_state.get('mode') != 'calibration'):
+            QMessageBox.warning(self, 'Drive disarmed', 'Select calibration mode, reset, and arm drive first.')
+            return
         if self._is_running('linear_calibration'):
             return
         topic = self._calibration_command_topic()
@@ -3843,6 +4002,11 @@ class RunManagerWindow(QMainWindow):
         )
 
     def start_angular_calibration(self):
+        if self._is_real_robot_role() and (
+                self.drive_state is None or time.monotonic() - self.drive_state_received > .5 or
+                self.drive_state.get('state') != 'ARMED' or self.drive_state.get('mode') != 'calibration'):
+            QMessageBox.warning(self, 'Drive disarmed', 'Select calibration mode, reset, and arm drive first.')
+            return
         if self._is_running('angular_calibration'):
             return
         topic = self._calibration_command_topic()
@@ -3903,7 +4067,9 @@ class RunManagerWindow(QMainWindow):
         self._publish_stop()
 
     def _publish_stop(self):
-        self.cmd_vel_publisher.publish(Twist())
+        self._send_drive_stop(True)
+        if not self._is_real_robot_role():
+            self.cmd_vel_publisher.publish(Twist())
         self.stop_publish_count += 1
         if self.stop_publish_count >= 20:
             self.stop_timer.stop()
@@ -3920,7 +4086,7 @@ class RunManagerWindow(QMainWindow):
         if self._is_running('lidar'):
             self.lidar.sleep()
         self.output.appendPlainText(
-            'EMERGENCY STOP: publishing zero velocity and stopping all '
+            'EMERGENCY STOP: latching physical drive stop and stopping all '
             'GUI-managed processes. Use the physical stop for assured isolation.'
         )
         self.statusBar().showMessage('EMERGENCY STOP ACTIVATED')
