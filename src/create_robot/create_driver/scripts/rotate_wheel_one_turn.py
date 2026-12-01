@@ -23,7 +23,7 @@ class WheelRotator(Node):
         
         # Robot parameters (match your launch file)
         # These should match the values in complete_robot.launch.py
-        self.wheel_radius = 0.12  # meters (default from launch file)
+        self.wheel_radius = 0.112  # meters (default from launch file)
         self.wheel_base = 0.57    # meters (default from launch file)
         
         # Calculate angular velocity for one rotation

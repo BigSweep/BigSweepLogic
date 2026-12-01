@@ -11,7 +11,7 @@ class LeftWheelCmdVelTest(Node):
     def __init__(self):
         super().__init__("left_wheel_cmdvel_test")
         self.pub = self.create_publisher(Twist, "cmd_vel", 10)
-        self.wheel_base = self.declare_parameter("wheel_base", 0.61).value
+        self.wheel_base = self.declare_parameter("wheel_base", 0.57).value
 
     def run(self, left_wheel_speed=0.2, duration=3.0):
         # Differential-drive mapping:

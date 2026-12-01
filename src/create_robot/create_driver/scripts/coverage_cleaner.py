@@ -278,8 +278,7 @@ class CoverageCleaner(Node):
             waypoints = waypoints[:max_waypoints]
 
         if bool(self.get_parameter('graceful_navigation').value):
-            self._start_graceful_navigation(waypoints)
-            return True
+            return self._start_graceful_navigation(waypoints)
 
         if not self._action_client.wait_for_server(timeout_sec=10.0):
             self.get_logger().error('Nav2 follow_waypoints action server is not available.')
@@ -342,10 +341,10 @@ class CoverageCleaner(Node):
         )
         return waypoints, segments
 
-    def _start_graceful_navigation(self, waypoints: List[PoseStamped]):
+    def _start_graceful_navigation(self, waypoints: List[PoseStamped]) -> bool:
         if not self._navigate_client.wait_for_server(timeout_sec=10.0):
             self.get_logger().error('Nav2 navigate_to_pose action server is not available.')
-            return
+            return False
 
         self._active_waypoints = list(waypoints)
         self._deferred_waypoints = []
@@ -356,6 +355,7 @@ class CoverageCleaner(Node):
             f'Starting graceful coverage navigation with {len(self._active_waypoints)} suggested poses.'
         )
         self._send_next_graceful_goal()
+        return True
 
     def _send_next_graceful_goal(self):
         if self._sent_graceful_goal:

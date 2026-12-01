@@ -1,0 +1,76 @@
+{
+  "topics": {
+    "/camera/d455/color/image_raw": {
+      "count": 149,
+      "frame_id": "d455_color_optical_frame",
+      "width": 640,
+      "height": 480,
+      "encoding": "rgb8",
+      "unique_timestamps": 149,
+      "received_hz": 14.867064050461938,
+      "age_median_seconds": 0.035314083099365234,
+      "age_p95_seconds": 0.04676847457885742
+    },
+    "/camera/d455/color/camera_info": {
+      "count": 149,
+      "frame_id": "d455_color_optical_frame",
+      "intrinsics_valid": true,
+      "unique_timestamps": 149,
+      "received_hz": 14.866848983944728,
+      "age_median_seconds": 0.03599429130554199,
+      "age_p95_seconds": 0.04750127792358398
+    },
+    "/camera/d455/depth/camera_info": {
+      "count": 147,
+      "frame_id": "d455_depth_optical_frame",
+      "intrinsics_valid": true,
+      "unique_timestamps": 147,
+      "received_hz": 14.662448599922374,
+      "age_median_seconds": 0.03868269920349121,
+      "age_p95_seconds": 0.05045473575592041
+    },
+    "/camera/d455/aligned_depth_to_color/image_raw": {
+      "count": 149,
+      "frame_id": "d455_color_optical_frame",
+      "width": 640,
+      "height": 480,
+      "encoding": "16UC1",
+      "nonzero_depth_fraction_last_frame": 0.828701171875,
+      "unique_timestamps": 149,
+      "received_hz": 14.889623379941993,
+      "age_median_seconds": 0.023478269577026367,
+      "age_p95_seconds": 0.029025220870971674
+    },
+    "/camera/d455/imu": {
+      "count": 1995,
+      "frame_id": "d455_imu_optical_frame",
+      "angular_velocity_finite": true,
+      "unique_timestamps": 1995,
+      "received_hz": 199.64759744009933,
+      "age_median_seconds": 0.0010788440704345703,
+      "age_p95_seconds": 0.007856225967407223
+    },
+    "/camera/d455/depth/color/points": {
+      "count": 146,
+      "frame_id": "d455_depth_optical_frame",
+      "points_last_frame": 66369,
+      "unique_timestamps": 146,
+      "received_hz": 14.667699528441112,
+      "age_median_seconds": 0.031134366989135742,
+      "age_p95_seconds": 0.041057586669921875
+    },
+    "/camera/d455/depth/image_rect_raw": {
+      "count": 147,
+      "frame_id": "d455_depth_optical_frame",
+      "width": 640,
+      "height": 480,
+      "encoding": "16UC1",
+      "nonzero_depth_fraction_last_frame": 0.8533723958333334,
+      "unique_timestamps": 147,
+      "received_hz": 14.880390867459656,
+      "age_median_seconds": 0.038338661193847656,
+      "age_p95_seconds": 0.05009493827819824
+    }
+  },
+  "missing": []
+}

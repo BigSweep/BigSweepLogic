@@ -1,0 +1,42 @@
+velocity_smoother:
+  ros__parameters:
+    smoothing_frequency: 30.0
+    feedback: OPEN_LOOP
+    scale_velocities: true
+    max_velocity: [0.25, 0.0, 0.5]
+    min_velocity: [0.0, 0.0, -0.5]
+    max_accel: [0.2, 0.0, 0.5]
+    max_decel: [-0.3, 0.0, -0.5] # software limits, NOT measured braking
+    odom_topic: odom
+    odom_duration: 0.1
+    deadband_velocity: [0.0, 0.0, 0.0]
+    velocity_timeout: 0.2
+collision_monitor:
+  ros__parameters:
+    base_frame_id: base_footprint
+    odom_frame_id: odom
+    cmd_vel_in_topic: smoothed_cmd
+    cmd_vel_out_topic: /wall_preview/final_cmd
+    transform_tolerance: 0.1
+    source_timeout: 0.4
+    stop_pub_timeout: 1.0
+    base_shift_correction: true
+    polygons: [RigidStop]
+    RigidStop:
+      type: polygon
+      points: [-0.26, -0.34, 1.05, -0.34, 1.05, 0.34, -0.26, 0.34]
+      action_type: stop
+      max_points: 0
+      visualize: true
+      polygon_pub_topic: rigid_stop
+    observation_sources: [scan, depth]
+    scan:
+      type: scan
+      topic: scan
+      enabled: true
+    depth:
+      type: pointcloud
+      topic: depth_obstacles
+      min_height: 0.03
+      max_height: 0.6
+      enabled: true

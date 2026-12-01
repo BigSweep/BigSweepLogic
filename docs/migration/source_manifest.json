@@ -1,0 +1,1262 @@
+{
+  "source_workspace": "/home/user/BigSweepLogic",
+  "source_head": "1813aa77b3d739620f0d596336e7ae99ed4659aa",
+  "includes_dirty_source": true,
+  "core_source_files": [
+    {
+      "path": "src/create2_demo/CMakeLists.txt",
+      "sha256": "9a34d81ea0daa979a0ed09e82d6f76a018afc03360d270525d5efd3df9bc607b",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create2_demo/launch/corridor_museum.launch.py",
+      "sha256": "919056e162e15d2d6c574b6391718643f98d8f9e18a0141e0c404d290822d20e",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create2_demo/launch/create2_bringup.launch.py",
+      "sha256": "0529a82a9b10f52e56b29ce03a18fbfc1e2db864a5cf1ca09e3efb5fbc7aa75e",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create2_demo/launch/rectangular_robot_demo.launch.py",
+      "sha256": "ab3aa35887c0c63dc69cf40a82d88a132ccc52226f7ce99a37493a617297dc44",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create2_demo/launch/wandering_mapping.launch.py",
+      "sha256": "250131a6325d70c91ae0d30552bc67ca015be31d86b2c88b70c1080e5cc5f881",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create2_demo/maps/Sim_Map.pgm",
+      "sha256": "af272d8c0af0d3a9af28799550c2cf64117283f51318f2f271779b7cbd45ce54",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create2_demo/maps/Sim_Map.yaml",
+      "sha256": "ffc02f06b1d15821d309a189ceca89a5e046b49e10663be52e78221421bdf58f",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create2_demo/package.xml",
+      "sha256": "846df9bd3de9af960fc2263a7ba3f91a21f0609e9f32b5697f68a6e84bf4462a",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create2_demo/plugins/gazebo_fps_limiter.cpp",
+      "sha256": "efd0c9389460079461fc440d121b53360ec6e57e7dd291646aaefbfbee2c00fe",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create2_demo/rviz/wandering_mapping.rviz",
+      "sha256": "adfa5b355f8ebd766eefa90a0c2cc68b37eaaa86bbae8929d2be07d3e5a8b2de",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create2_demo/scripts/activate_navigation.py",
+      "sha256": "1ce553e66c6d970ace7c1370dfd87487dd078aaec9d0413407359bd4da09e4c8",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create2_demo/scripts/clockwise_wall_tracer.py",
+      "sha256": "802f3e25f56186718b7f3e29e3bdcbede5a0c9c7aaeee41b41ecb0202798f233",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create2_demo/scripts/contact_monitor.py",
+      "sha256": "e43f714d335dffaad38e845c842ea9efbfb1f2f516d7f8e4df4dcd12ad2477e3",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create2_demo/scripts/exploration_coordinator.py",
+      "sha256": "66366abbfbbeec95dc89a082efc2ae0a2f4156e583d12d76640a9f3d5ec8914e",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create2_demo/scripts/gazebo_truth_relay.py",
+      "sha256": "971c324a0aca19b4e08411ed7856bb7ce272c2c77e9796185b9e9168987ea291",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create2_demo/scripts/scan_clearer.py",
+      "sha256": "0f2d93dd8498ceb3c8628692b5266b72bc656f020baa9e9795b618d0b4b6b3b6",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create2_demo/scripts/trial_monitor.py",
+      "sha256": "ce0bc0e5d1d85f934f116a762636f57b30f337516cebb5ba22946e9951dbe95c",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create2_demo/scripts/wandering_mapper.py",
+      "sha256": "82982db818a5ecba4ef9b34a773f0f381d02189535f38743b4944ecc38e48449",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create2_demo/test/test_scan_freshness.py",
+      "sha256": "c72ab03aeb329945efffa68bc1d5cd49d4efe1307d78175adccd951a431f0796",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create2_demo/urdf/rectangular_robot.urdf.xacro",
+      "sha256": "0319e3348d498d9c35773cd894bd407a7fd632a7d9e01e27edca742590de33de",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create2_demo/worlds/corridor_museum.world",
+      "sha256": "a17c693ad10010f48cc8ec2ea3b329203552f1675e2a66ba768aabd1f401dc29",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/.gitignore",
+      "sha256": "e997b8b3ef354cfb57a79e3ae176bb8ec4368e24ec99b1358dfa0ef903db689b",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/LICENSE",
+      "sha256": "6652697267bad114152c840a3998b71e0addd11fd532a94e872791b1cc48034d",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/README.md",
+      "sha256": "d1c2143fb2f7a7b0d9f312d3554497e7a68879448cfdf87d330288e40081ccb7",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_description/CHANGELOG.rst",
+      "sha256": "ecf8615b0cac5cb0a5f66688398db3ef9e65dd759a2d5d199fb3c0a13bae2d6c",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_description/CMakeLists.txt",
+      "sha256": "05265f43b78d44be24e01de0fec6497d681f34cf22f1d993836bfc61859474a7",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_description/README.md",
+      "sha256": "9bbecb2a8bffbcb0886821f2dbaafbaf5c8de1c2de11cce1b3042c2970eec5c5",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_description/launch/create_1.launch",
+      "sha256": "6990e13b3526944cf76d4864c8b85734084698273d91c180e8bd40a6cd0127bd",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_description/launch/create_2.launch",
+      "sha256": "e1a131fc216864f7ff99d7380178e26d9264405df5ea8c2a88b8500932a4d668",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_description/launch/roomba_400.launch",
+      "sha256": "c5c8fa87a5d9428642623fc099ff8d0b07d4bb868a8f1fced48d5bf9a79943a5",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_description/meshes/create_1.dae",
+      "sha256": "691e3a8bb62309f3f71e0c867901eacbda64386ee37c554860ec66b7814d60df",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_description/meshes/create_1.tga",
+      "sha256": "b0898fa36c54c2a1ac3b3be2123c14628508b22533e7a89aee9927be227e4a2b",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_description/meshes/create_2.dae",
+      "sha256": "216e77960ce21c525c2c575c89139ea27fc7b1007479099062d8d8e8044a3d26",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_description/package.xml",
+      "sha256": "a6a804c0b32713446da6ca372bdc58f90c1b88a940f93746901f513e5b3fe834",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_description/urdf/create_1.urdf.xacro",
+      "sha256": "4db213a1c55c3b1c2d2b763b939e4af208ec30924c78b573e43e48352a6b9f0e",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_description/urdf/create_1_gazebo.urdf.xacro",
+      "sha256": "f05ce3be2c73dec84302ab6c59678b4b119010eeceae04dc27cdb7b4e96df133",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_description/urdf/create_2.urdf.xacro",
+      "sha256": "5af0ca9a03df1f12b9dea9828fa79f80c34fc78f6fe328d2dfa2e0713cfd9c93",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_description/urdf/create_2_gazebo.urdf.xacro",
+      "sha256": "f05ce3be2c73dec84302ab6c59678b4b119010eeceae04dc27cdb7b4e96df133",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_description/urdf/create_base.urdf.xacro",
+      "sha256": "b510933bbd70fea5c79594f2d9cd134a16bca7be7e128ec0bee3f5b6251e0fa1",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_description/urdf/create_base_gazebo.urdf.xacro",
+      "sha256": "c09c0d6446d7532f7a5b74252eea9addac17feeeeec718ab9ae4c5101254fd80",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_description/urdf/d455_mount.urdf.xacro",
+      "sha256": "988244beea8ac390cf616d1cdae9ed9c035d560b3e431d20dfb0017e63245201",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_description/urdf/lidar.urdf.xacro",
+      "sha256": "19c67e8973aa05b8a9fdc49f22cc14916648a699cb03b9a14da1a714f53fa97e",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_description/urdf/lidar_gazebo.urdf.xacro",
+      "sha256": "1747557b4fb590ef5e4e5ed583cca5c3754f6b32436c49a18a80a34c6b22ba90",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_description/urdf/rectangular_robot.sdf",
+      "sha256": "ca86591cd9b0d9d4117905a3386e996b71aa10cc0a3a20f8ac5bbd61270bcfdc",
+      "matches_active_source": false
+    },
+    {
+      "path": "src/create_robot/create_description/urdf/rectangular_robot.urdf.xacro",
+      "sha256": "e234d51741ddfe5d1e5bd380714c481e288785b993005831cb904953a0deb0a0",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/AUTONOMOUS_EXPLORATION.md",
+      "sha256": "e60e2fd2d5e09a64c11bdb4740ca74c9344e9566a660721a10ae65e508f0b934",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/CHANGELOG.rst",
+      "sha256": "92e3eca5ff038b5cbc004d1161b8b2b0d2e8b52686e07c7ed03c9625340a1bd2",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/CMakeLists.txt",
+      "sha256": "72166ea0a9f54a398a130d0862c2eba260a0052b89ff80bfac701e09a6567ecc",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/CPPLINT.cfg",
+      "sha256": "7387a0043fd8ac12034622df8e384dc2c47e34d7f6086fe77935a80c1396674a",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/MAPPING_SETUP.md",
+      "sha256": "76fbe461d080f34fd06c03481bd2e288ce06af1c9a73a678414170cc18b73eb4",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/MPU6050_DUE_SETUP.md",
+      "sha256": "9f8cbcf7018791964454d2b97ac665818f0d5e5200d69d6481fef62d7c74507f",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/NAV2_SETUP.md",
+      "sha256": "70ae96d3fac54114f9d8dd71c9ac7b3a02c1c63d30794b09264403d28d791c80",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/ODOMETRY_CALIBRATION.md",
+      "sha256": "6712bcadc79b9641250fa5f1f79982af985e38743df69b5ea315be9c63b93cd5",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/README.md",
+      "sha256": "a30a1bfe6204aa9384d315f35e03effbec1f10460dc15ea2909a85f0c5f5d940",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/README_generic.md",
+      "sha256": "ba38d91a86ceda70b43c020b0322585de22e723c379e320a9c4d63c98b06b9b6",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/README_sim.md",
+      "sha256": "2ac44f19ea307967734f130f06cea78aab07a1303d3d6021a206d748ddea54c0",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/SLAM_TUNING_GUIDE.md",
+      "sha256": "91386c154ab54409912f2af497121fdc9d127cfe8c4a76b15dc1577cf0a3a08d",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/TUNING_WHEEL_ROTATION.md",
+      "sha256": "59373dff81a3085226a96513dda7e938a3f69cda7b87a8bd9c97f23e1e5b5418",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/arduino/relay_controller/relay_controller.ino",
+      "sha256": "8842e05772d0cafd13cbc7ebe39b58dfc8a6de2c0ff54b81edd8e3a0a270b112",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/config/WHEEL_ODOMETRY_COVARIANCE.md",
+      "sha256": "81c158f24f06fae5d6914e9833a799b2b542494784076258a7235c3b14a61a35",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/config/ekf_d455.yaml",
+      "sha256": "9ef35b77511693563a876bc255eb1a3e57614cb0f1d8ade23da268a3c1389eb8",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/config/ekf_odom_imu.yaml",
+      "sha256": "6b7271fff920d3fd2438a20c72d1821810d706b7652cfdbde3249daf6843e09c",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/config/ekf_wheel_only.yaml",
+      "sha256": "c76eb95e20488af4c51a46f99124ecdc80965cd056d6c2932e824cd87b275d26",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/config/mapper_params_online_async.yaml",
+      "sha256": "b476701365f1f28eb8943f00b67051a67f9253137d4ed9c93c210e57483b1fc2",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/config/nav2_params.yaml",
+      "sha256": "48f835962547805630c0cbffaf26133bec66cd4273b8da696e4622110a90bfab",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/config/nav2_params_sim.yaml",
+      "sha256": "98a20a4e2509e961d8e9d3dfa42d3016d979af4bffc1b1497d152310d93b6df9",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/config/twist_mux_topics.yaml",
+      "sha256": "87e3738912458c96cae9aee8604dbdd0ad0e070cddd1f38e6da4708f94cc2386",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/config/wheel_odometry_covariance.yaml",
+      "sha256": "a7e82effaed24905bf0194e04db60abafd254b7963738e9f6ce2d0aa992ba7bc",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/config/xbox_relay_buttons.yaml",
+      "sha256": "1eb50ed298eeeff5940581129a4ed5a54a1cd3c2c8b5f214ddde7488242b826b",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/config/xbox_twist_mux.config.yaml",
+      "sha256": "53bbd58f16be3e70689f0979e3c04cf0a48733e757421676719b6a1b8c0b3680",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/demo_paths/fullsb_center_loop_path.csv",
+      "sha256": "e310a9c58ac36a3472f37273c161f873bb880f9595521a758ee9dbef989def4c",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/include/create_driver/create_driver.h",
+      "sha256": "be77a56815a75a68d654e634c627710fdf921a7b5e1c15e978d288f7c38cefb2",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/include/create_driver/generic_motor_driver.h",
+      "sha256": "c08a7b4c38402035b05ad5949aec742a74b02cb18c8767d59e6419238bdc2de2",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/include/create_driver/relay_controller.h",
+      "sha256": "ecf6b371a2a90e36e6ce572a7aef2c8afb6aefe61f0370a4558e6e0db6cf6e40",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/launch/autonomous_exploration.launch.py",
+      "sha256": "7c89c688d350576a755748d9a6d561d2eae43fd657dbdbc84ed1e7d53c1a0f54",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/launch/autonomous_exploration_sim.launch.py",
+      "sha256": "c14999e030effe4686c5d13af0843ecb688c40adc03eb370f14f0588367d24b2",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/launch/classic_nav2_sim.launch.py",
+      "sha256": "0686f1a4d8e5aa1bf2ed1b3e92110fc2e76f93fb494426fb00bfa3445a2fbee8",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/launch/cleaning_bringup.launch.py",
+      "sha256": "d9f3a80de3e59539b488d4cb4f93027cde015cf07d3d4793694a986fad0d8ef7",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/launch/cleaning_preview.launch.py",
+      "sha256": "4e80f9ec8c6ce0f510896d5bb3531c978ba4aa52e4afa3d39e1a9bb2bb4d7d36",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/launch/complete_robot.launch.py",
+      "sha256": "18c524add82e7601e856e08daf61c5684dba98eed5ce077520bb9eae004d6693",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/launch/complete_robot_mapping.launch.py",
+      "sha256": "74ab95a39799cb43d06779c9a4e74204a5d86b79d375b849e01f431db60bce35",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/launch/complete_robot_navigation.launch.py",
+      "sha256": "5653a17d6e266331415c0afe103deb9febbbf201011c396b35b218087abaa29d",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/launch/generic_motor_driver.launch.py",
+      "sha256": "0776dd3456b11e8ebdd30876fdf2574284919aadfae07c81d0db238a5535e8f3",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/launch/navigation_launch_mux.launch.py",
+      "sha256": "6d8d7c47fd9c6c8ac738c3635aaec14ebaefade116210c9d5669f43bb5e6d579",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/launch/realsense_d455.launch.py",
+      "sha256": "9519548de9d0b210413fd441b3ccba2a6c18ef125afd40e7a8e7e3fea2e1bcc3",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/launch/rectangular_classic_nav2_sim.launch.py",
+      "sha256": "7a80e6759d1c576bb3e170855a025cce714e8f2e529d7cc2c122cd490eb1311a",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/launch/rectangular_robot.launch.py",
+      "sha256": "18a5c17c1a672e3c95ae91bcfb6ce4bae9a7703d512633435595bcc59cc60aa5",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/launch/rectangular_tb3_world.launch.py",
+      "sha256": "a2bcb25c9da2abd93e007671d39b4d9e67ba0bc027230b4fc8475a96fdcaaef2",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/launch/relay_controller.launch.py",
+      "sha256": "851cc02c5c6a42083b27694832864f2a3fd783065075f0681f7a6171363c5d2b",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/launch/teleop_joystick.launch.py",
+      "sha256": "0284805d5eb7440e4234d84b4a788d6837ee4d79a0cf9c208800bc4e5877a451",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/launch/test_robot_model.launch.py",
+      "sha256": "a913d289e2a0a3b868fa8a8af1b9f5a71d1e72bb04dc906160f8fe9737e89b3a",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/launch/urdf_test.launch.py",
+      "sha256": "19633b02e48c5b82dd13918332bcd4f7ce26f1888de45a0077ec094214aaa882",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/maps/EERC_SB.pgm",
+      "sha256": "a0f6baaad3aa279b216d8ede4fa3f0fae3088e8438038339925a4c6bf456833b",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/maps/EERC_SB.yaml",
+      "sha256": "d8e5e6ec0109d9b1d209536c90fd61865af5f63ded52020943271c7decc9db4a",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/maps/EERC_SB_LOOP.pgm",
+      "sha256": "87e740dddba126a5ae5a2f06f4c1e9ee885150f390f5ff3626a1289aa34fd03c",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/maps/EERC_SB_LOOP.yaml",
+      "sha256": "584a42d03f10fa93bc21cc5cc5e09bd4c41037740a0d74b2c26e16ca9c524e2f",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/maps/EERCsBsTRAIT.pgm",
+      "sha256": "e95394ff2edab3d8f38699fb3d0349a06f5c40e8d55fc870623967c7dc5af432",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/maps/EERCsBsTRAIT.yaml",
+      "sha256": "1ee5c1464f959ef6947f3562cca8b8712e42012578c6fe6ffde00a29ca356f83",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/maps/FullSBMap.pgm",
+      "sha256": "bb0078dbe4ed24993ba3f9bdb223f2205a985c4e9fda6447c01a9080c8ac083f",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/maps/FullSBMap.yaml",
+      "sha256": "a2308a6bec8be01d740a2511c7e6998244042ae820d1654c0d4c17089693e09a",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/maps/README.md",
+      "sha256": "b5018553fb132645a1443f26943cd6807b2798b101e2b738eba8182d0ec321f4",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/package.xml",
+      "sha256": "19c3091c779b508c6755750c0dea8e1e2c2fa6a3c80ce401965fe0165ec19320",
+      "matches_active_source": false
+    },
+    {
+      "path": "src/create_robot/create_driver/rviz/cleaning.rviz",
+      "sha256": "5fe2b26a727648c925d3f9a16d6c9565da036c8de3ff0508b691ef0a184b5c7f",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/rviz/mapping.rviz",
+      "sha256": "199ae2a9744a61660b6648eb624a351063678deb44811bbf3b99dcf493cdb362",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/rviz/rectangular_robot.rviz",
+      "sha256": "1140e24feec1f7bda7a754f97d33010ae68391bf52229aaf6db9687c5ce7969a",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/rviz/robot_view.rviz",
+      "sha256": "cc9dd93530945dbaf7a0eef0aab404cea7c34b37eb1acfdbbf3a20b988959a20",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/scripts/analyze_cmd_vel_and_drift.py",
+      "sha256": "959462df51e66b1113c20a9a00cbeecdd3ee0ea55c107181304c83495982e6b6",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/scripts/autonomy_twist_mux.py",
+      "sha256": "9a5812e2f00196d53ccc5de6872920f32ccfad3d2169e6423db7f86745b695de",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/scripts/comprehensive_motor_test.py",
+      "sha256": "53cedc2662f38dd14185adadc51407f0961d08e8e01717d91a8b83230d5edff8",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/scripts/coverage_cleaner.py",
+      "sha256": "58574c11c7413dc2bc6aa0ff09fbd2ee671c978516578272f79e8b91bfb81177",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/scripts/create_udev_rules.sh",
+      "sha256": "7395e8ae8885f0fd8c5b9c95c6c6a65c8cf65005b9493f7bc02cc17c92181eb9",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/scripts/d455_navigation_cloud.py",
+      "sha256": "05aae5462b904072a10aa863d646afd4fc10aef697aaf12fc89014957199940c",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/scripts/debug_bringup.sh",
+      "sha256": "3e97abd606c0d186574c11fc67dbdbc174a4d8318aca86805324f3678051cc05",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/scripts/diagnose_arduino.py",
+      "sha256": "c98fffa692baf55c1bc07fed724f3d625012431e9b381c7ccbb086ee8d626c0e",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/scripts/diagnose_motor_controller.sh",
+      "sha256": "d2e58a6b205542a939c16627849b5eca9429e0b07410b345c5bc3a486eae33c1",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/scripts/drive_one_meter.py",
+      "sha256": "2c92d2a1f923b320fd410c56b1b7600d473a50da7c1247440c11f2128956c938",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/scripts/exploration_supervisor.py",
+      "sha256": "c4aeb93f47137a629ad7ef4d2125ebd2548da692f0473841c0e38b39f05c3fc3",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/scripts/fix_motor_controller.sh",
+      "sha256": "5137a1e1fc8dae59a3bfed73edbefe14d5d4dc3f4ee7725a354fa2552829ffcd",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/scripts/frontier_selector.py",
+      "sha256": "da77ae70a1723003366976ab8fcb2ef27058a93086f9d007380e5b6692fdc07b",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/scripts/kill_robot_stack.sh",
+      "sha256": "1d10ea1ad2c52caa69f555bee565d26d7e39d4067c383bc8bf3ad96f4927d910",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/scripts/log_serial_communication.py",
+      "sha256": "eae3d38a3b43bd1f9a562707b42649620e1b4e351e18eb8349e141230d990f71",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/scripts/mapping_progress_monitor.py",
+      "sha256": "1c6c9bfedd4481121fbb043c55d95acb56df7b4276e9067d28ddc77422890dd8",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/scripts/monitor_cmd_vel.py",
+      "sha256": "169202af02e8929cd9db3ee5c0d626b98aadf3df358f18d10acd134e30cd5c71",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/scripts/monitor_motor_speeds.py",
+      "sha256": "01ca69a2941b3ae84d918603bf0c3c33c284c03857720b278e20a56832644f77",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/scripts/monitor_nav_cmd_path.py",
+      "sha256": "28f85b8473096dfff06a3a54cf1011002e04da5df8513f98657c5e88ca2f8ec6",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/scripts/monitor_odom.py",
+      "sha256": "1fe37d0eefb8374b6665206855d94da34c7bb8c7d2513921faaa6280628ded0d",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/scripts/opencv_hallway_mapping_driver.py",
+      "sha256": "7557bab455e49066c83f7ecb2770cad3d076479a241933b2959028c693309f07",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/scripts/opencv_wall_trace_demo.py",
+      "sha256": "e755791b1c5ae712056b3050b2ffcfcb15d5c184a744f4c1ee570d073badf6fd",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/scripts/opennav_coverage_executor.py",
+      "sha256": "8e6a284c77e0d22af7f856d4b0bb228e49f92fcb66903171930242b05194297e",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/scripts/quick_motor_test.py",
+      "sha256": "de6801f620167f1e63278a38134ea01befaf9a41aef4fbb662d11a921a821d49",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/scripts/rotate_one_revolution.py",
+      "sha256": "c3b30c05e83ea9d80ae0f9a1c7e185635d5b9ddf76e23fdab7b535f8e60b31d6",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/scripts/rotate_wheel_one_turn.py",
+      "sha256": "3b4264675ca77bdd9048a0df0e30bfee07adebf7317c04ae2fe2ecdff89637ff",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/scripts/setup_motor_controller.sh",
+      "sha256": "833d94232ab0803f2e6d6800f3f37de8dcc6058db9f04b42d6f29d4f40f4e14c",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/scripts/test_left_wheel_cmdvel.py",
+      "sha256": "6e2f69f5fbd47b6df6a6b17973313db877ccf74bb7aa92429566c4192e201bf6",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/scripts/test_motor_advanced.py",
+      "sha256": "2ae68d70e3ec3deeb05025577d81253ec1c3babdba7fcaa38234d00ea41156d9",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/scripts/test_motor_controller.py",
+      "sha256": "2bc79d597981ea8c77693ce96021b4cd52a21be5b872e8e661ac6f7dbe772e48",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/scripts/test_relay_controller.py",
+      "sha256": "7526e81c1628cc175d92f10be63a08d2da3eb8fc5d77c8f0f71b09fad6f5f251",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/scripts/test_yahboom.py",
+      "sha256": "9b534954fddcdc53975812cfdfa18588bcab8590a013ee2080c85af0f46301f0",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/scripts/traveled_path_publisher.py",
+      "sha256": "43bf42f1b6c3fb2cf177ec3bac8845249ed50bcb21b8ebb29cbda2a6a695aee8",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/src/create_driver.cpp",
+      "sha256": "fe75099fdfe5da883673dd4c8da742414c91df95278eef948a017dc7be9266ab",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/src/generic_motor_driver.cpp",
+      "sha256": "5f5382a83bd13bdef930a8ec939a3e5ea375a95a1731eb93a2aecebd3187acef",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/src/relay_controller.cpp",
+      "sha256": "f7aff8fd0c858008a5281513b7fe35026fe335c6a7160abb609b205e7b13e360",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/test/test_autonomous_exploration_launch.py",
+      "sha256": "d9d340760c334110cef95f4892e5da371ecb38b84c44f83f9a69daca19d1276f",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/test/test_autonomous_exploration_sim_launch.py",
+      "sha256": "13fb172167b40fb1299dbeec9c94fbc2713f4f5ed72bcaf6f5b16984c0f61f7e",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/test/test_autonomy_twist_mux.py",
+      "sha256": "24c31281ebd4009710c7a3bd0b207a65b849d1ae44d3f280e616e6b2e588114d",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/test/test_d455_navigation_cloud.py",
+      "sha256": "9e5aa12c8fb892496c909a2b3c8b4ce6c48d24b5faedc30efd24dd19b08f8fa8",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/test/test_encoder_startup.py",
+      "sha256": "64e6dd2469a942ec9ec4284efb336e23e514c9105bd616b21fe3e15761b0be35",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/test/test_exploration_supervisor.py",
+      "sha256": "c8f0d46760b137d534a4fe26b928c7d3253ccfae26a1dfaaf23b21b2ecfe8272",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/test/test_frontier_selector.py",
+      "sha256": "fcbba8f5e81aecc8bde916bd896741cd44390f726c5af24a3ccea4b77be28575",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/test/test_mapping_progress_monitor.py",
+      "sha256": "9dbdc87c216d76b1cd7debadeb33aa023b11bc630d668a803ec12a5195f5f171",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/test/test_realsense_d455_launch.py",
+      "sha256": "9caa3ad85b0b3a29e62f8ae6383acea7f87330363c0c0f67c3a35e6d3e7b2eb2",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/test/test_right_wall_follower.py",
+      "sha256": "9789d44a8236c9876d344386595ca9e15a8a9aaeb183a9cc21f1b0dda5a1f6e3",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/test/test_robot_geometry.py",
+      "sha256": "402a69dded11ac1d2e98400443f408d78030de684afb19859b33c685037804db",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/test/test_sensor_integration.py",
+      "sha256": "aee11ce8b0e46b0d2313bda9dc62a7dd96c9bcb629584f53d101a0a4c4d9caf1",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/test/test_traveled_path_publisher.py",
+      "sha256": "9e50e36038cfc12c434ea1dea3390795a78848f9462201e250cff677937397ba",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/test/test_wheel_covariance.py",
+      "sha256": "91edad6fbfdd7553468e6477b46a031bcfad7d56ec362cf1a7aab18ff5aecaa8",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/urdf/create_2.urdf",
+      "sha256": "bc774045e7d7a3bdb8a61b883b6e71eb24cdbf47eb906ba2dbfc299183f568fd",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/urdf/generic_robot.urdf",
+      "sha256": "d37e0be89d5b7732a9fe91e67a3f329d18b971cfa5c64b9c5a6810136f301b6b",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/urdf/rectangular_robot.urdf",
+      "sha256": "b8c129b4536251a9015fd5bfc531a3b3f25e0375a7a3dbe0f18a23ac50d26dd4",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/worlds/square_building_10ft_hallway.world",
+      "sha256": "3377c8b6454452d05c78c51e5aa17775252356c1e5945df7eab225cfe11f6a86",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/worlds/turtlebot3_world_spacious.world",
+      "sha256": "2cffcc800a6242cec280471822924cb9454b7b8a64dc08acec5077d7fe0eacb1",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_driver/worlds/turtlebot3_world_spacious_clean.world",
+      "sha256": "a0bb27e83d9a93dd4e2d404ff6ef8527f24dd35e48dbd82cd7ffa545ce429aca",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_msgs/CHANGELOG.rst",
+      "sha256": "17030dcab0569521e5951023979ebfe5f8b097b5ee945ffcb4f5b2befc6f2c45",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_msgs/CMakeLists.txt",
+      "sha256": "3222a16dc83c388ab59a9b222f36fa503bb1a6a56e5cc001d85d48657dab10df",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_msgs/msg/Bumper.msg",
+      "sha256": "c94bb0417331918df11880c8bfb939a49eb3ada0a18cc5e2b0638d370d0b4a60",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_msgs/msg/ChargingState.msg",
+      "sha256": "ac581769e5789e21f5f06f81c3428bb1c2a3bdb78921407d3b919b3ee563c699",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_msgs/msg/Cliff.msg",
+      "sha256": "d0dac9d81f1b51fe1280d43b8bb2bf052270b98dca360ab3c366ede73b0c0895",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_msgs/msg/DefineSong.msg",
+      "sha256": "7fb837eda4cc254d5732bf4ae0242f1d599531e8e981371551cc7110fde49834",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_msgs/msg/Mode.msg",
+      "sha256": "8b5f936da0b8b91c5962f7d62c46a984152bf5d606dd90e88f855d2f574490c0",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_msgs/msg/MotorSetpoint.msg",
+      "sha256": "5f233d8d7f8a0acefb27c2ed6a0ce093e61f8fd154aa8d292da3ece224adb209",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_msgs/msg/PlaySong.msg",
+      "sha256": "f6f244d7fff43c51a1e572ca8c59ee898fbdc29eccbc544de21803645e941360",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/create_robot/create_msgs/package.xml",
+      "sha256": "5abe0ffefbfa8a4d3e53287e34cd771cfe8f1d3197cc68d71f1d8400886172de",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/right_wall_follow/CMakeLists.txt",
+      "sha256": "6d1e87dde7dac39af6ad66acbba180660ec1a4de4678491de2752617dab749c7",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/right_wall_follow/README.md",
+      "sha256": "627ec96ead3a2a51d3f3f55e7f7a2d487a18fbe75a243f06ad7b9d1cbeaf1023",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/right_wall_follow/VALIDATION.md",
+      "sha256": "f8955105c9bbbf74d074dcd73131d38daffb13e8ecfc5c6946020beda2455217",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/right_wall_follow/config/controller.yaml",
+      "sha256": "d28cabdaa7613d1fe89cc23302b66bfb7305ec5ad1d014665504846f94ee8b71",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/right_wall_follow/config/pipeline.yaml",
+      "sha256": "2760217a98e8da634806f768bfa148096009b042e6c1b0012f2988e529d0606a",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/right_wall_follow/include/right_wall_follow/core.hpp",
+      "sha256": "ea61b3e9343c0bfba8910f325e20e150960db4de0a2b6f91eb20fe0825ffa416",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/right_wall_follow/launch/pipeline_preview.launch.py",
+      "sha256": "8f90e27e6afe49dc14cac5633d93a6637b40a93d9b0a0cd2d68c235f4573765b",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/right_wall_follow/launch/preview.launch.py",
+      "sha256": "01ec7142f4433f528246ef11e40c951dc8d4bac728b535942b5f5ee09c0adeda",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/right_wall_follow/package.xml",
+      "sha256": "0ef49dd89b8212a6918e26e5d728e48d97d7a1414f516b75c07d8a1a200d7190",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/right_wall_follow/scripts/mission.py",
+      "sha256": "82b0572aa050f90ad3adb9cff25c980e71726c43d009663896d90c0d608becb2",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/right_wall_follow/src/controller.cpp",
+      "sha256": "28ed60df3d240876cf1ba64f15ea9f4adf511a82f23a7768d179c646121cb713",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/right_wall_follow/test/core_test.cpp",
+      "sha256": "ab21b7c59d0ff47c85fc6e8cafd0fefb1c8f073797e18ff87b69b5cf9ccad31a",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/right_wall_follow/test/test_mission.py",
+      "sha256": "648067c5734870fb211ce97df97370a8e5a0cb9fd5559c9dc1b739fc49437f26",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/robot_run_manager/.pytest_cache/.gitignore",
+      "sha256": "3ed731b65d06150c138e2dadb0be0697550888a6b47eb8c45ecc9adba8b8e9bd",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/robot_run_manager/.pytest_cache/CACHEDIR.TAG",
+      "sha256": "ffacb1561d9688b9d9b5e06f3ffa10814a03c2a6f892d7bea3e7fef62599eb23",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/robot_run_manager/.pytest_cache/README.md",
+      "sha256": "27a7071ba39c9ef4054eaf99bc59e3f0aa328a62166f426e6549ef923ade7533",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/robot_run_manager/.pytest_cache/v/cache/nodeids",
+      "sha256": "feb98d0173c1a330ca0aa7832ea87f6113371cf65c048d887a9e7b908eb11771",
+      "matches_active_source": false
+    },
+    {
+      "path": "src/robot_run_manager/.pytest_cache/v/cache/stepwise",
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/robot_run_manager/HARDWARE_TELEMETRY.md",
+      "sha256": "c366df0dab7accc5594de2fcafa9dee8460c4011e079aa3acc0768a669e9c363",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/robot_run_manager/README.md",
+      "sha256": "5c371232b30477e20624f3d234e97171a37c9ebf6dac242b54df11f30ad584d9",
+      "matches_active_source": false
+    },
+    {
+      "path": "src/robot_run_manager/RECORDING_LOGGING.md",
+      "sha256": "16f7283eb319366b5a4b071d73c45d240ebf9c84581f1e0a08a13d1f03cf94c3",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/robot_run_manager/RGBD_VALIDATION.md",
+      "sha256": "2c180fa09195af5d17f8c91746457e2f5f1e95025901d7ba6eb08a37477a622a",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/robot_run_manager/RGBD_WORKFLOW.md",
+      "sha256": "50be1006abeaf826b98ae8e65fe5318677df878226d54e5bcf497e6bc450c770",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/robot_run_manager/package.xml",
+      "sha256": "120138ef2d6f8b0fc5919b5550d7a8a80989f9ea2239676429e7816452f1172a",
+      "matches_active_source": false
+    },
+    {
+      "path": "src/robot_run_manager/resource/robot_run_manager",
+      "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/robot_run_manager/robot_run_manager/__init__.py",
+      "sha256": "e541931997aca78b2ed69b0010f213053285f179361ad309137cc61ec82fd6ec",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/robot_run_manager/robot_run_manager/angular_calibration.py",
+      "sha256": "c4a09b3f6f1351ec5d947249204a36910865182ad3e0969ce0e878fbd2a84847",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/robot_run_manager/robot_run_manager/behavior_tree.py",
+      "sha256": "ff1b8a2f91a5845651f45cf327234833870fbdaeb99db3ae870d6798180e5a55",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/robot_run_manager/robot_run_manager/dataset.py",
+      "sha256": "709570d8ec2f8a5f3f2ece2433de377049b98d6776e268d414bd560262ab74a7",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/robot_run_manager/robot_run_manager/desktop.py",
+      "sha256": "6651ff81ff6bb2a953816b43e7686ade2528408de9c02e575db9d904b8f85117",
+      "matches_active_source": false
+    },
+    {
+      "path": "src/robot_run_manager/robot_run_manager/frontier_mapper.py",
+      "sha256": "abeae6882b12da35ab3ee3b4c17075c1676e49613ca11736e99072cfda12c49b",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/robot_run_manager/robot_run_manager/hardware_gpu.py",
+      "sha256": "fef77192dbbc51adcb70eec8e3d79eb9cb9278d76344ccffd7f7a8dd314a1df1",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/robot_run_manager/robot_run_manager/hardware_telemetry.py",
+      "sha256": "b1b3ec01150a8c1e7c7f5f9a9f80c0062e3863e5e6161dee822479d377f2d65d",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/robot_run_manager/robot_run_manager/lidar.py",
+      "sha256": "d9bfdc53e4fa3fc37f854ee0a6d43066b5c69211a4b8f514421175be4e295009",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/robot_run_manager/robot_run_manager/linear_calibration.py",
+      "sha256": "8aff34916686ad50b66d75154d945a61d09135c85e5dbb2ea0db2b7fc753ed2f",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/robot_run_manager/robot_run_manager/main.py",
+      "sha256": "98ef85184a72d8fdba12d859faa4f81bd9076ace45f92908d84562a6fdd29fbe",
+      "matches_active_source": false
+    },
+    {
+      "path": "src/robot_run_manager/robot_run_manager/physics_analysis.py",
+      "sha256": "68faee725bbdcae8f2e4d4756e347f830ec3fbe48e146889ef290a6548529438",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/robot_run_manager/robot_run_manager/recording_logging.py",
+      "sha256": "a06d6c9da3e7b8ccf8ecd49556ecf0df0e8b9d9b92dc749d471e3e95253b1527",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/robot_run_manager/robot_run_manager/recording_snapshot.py",
+      "sha256": "82b66b331edff031f1577461033724126e7b678a908a9e85f41163dc32b7350b",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/robot_run_manager/robot_run_manager/rgbd_audit.py",
+      "sha256": "31ef32b7c009b978918e4abaea7819abc23122099aa563894641753828a54f5c",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/robot_run_manager/robot_run_manager/scan_health.py",
+      "sha256": "469a4b936c4824debb8a7bca2b890b40864d3d0bfbc385150aa9c7363db69abb",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/robot_run_manager/scripts/rebuild_and_restart.sh",
+      "sha256": "4cfff0279047c08cb64d5ae45e435f0c3477a3a93e2dfccf2c0f1557b861093d",
+      "matches_active_source": false
+    },
+    {
+      "path": "src/robot_run_manager/setup.cfg",
+      "sha256": "bcb53bc743859afd9eb90c32bc1011e420955cf7eff626e743a5dc0fde12782e",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/robot_run_manager/setup.py",
+      "sha256": "4dcbadcba54dc877cc58a5990e7fc196e856ade1f4111e4bd77495bcc3e4094b",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/robot_run_manager/test/test_actions.py",
+      "sha256": "0a9ec41c41c1700e06f10fef98b7b94cf2eb78524d3099b0ea1796064ff18242",
+      "matches_active_source": false
+    },
+    {
+      "path": "src/robot_run_manager/test/test_angular_calibration.py",
+      "sha256": "db29c94cd0979afd30e517b6d1539ec920f9b822960e67635eb1dcd542fee9c8",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/robot_run_manager/test/test_copyright.py",
+      "sha256": "917730154e469413781c4a3f22a78353150488e83c30544c71c2e8970bc0d11d",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/robot_run_manager/test/test_dataset.py",
+      "sha256": "c625509defd733965c6c6be39a18d598a42ff475c9afff9aa0b4e92dba881d7b",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/robot_run_manager/test/test_desktop.py",
+      "sha256": "cbd48b8802f42d3a7500c4c980ae4470b2d3798fb01ee313cd20d91d33efd643",
+      "matches_active_source": false
+    },
+    {
+      "path": "src/robot_run_manager/test/test_flake8.py",
+      "sha256": "a8e9aa841ff1c67a98827bc240267d0e27f7e8a67ed632885dedfa8aa3b45ecb",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/robot_run_manager/test/test_frontier_mapper.py",
+      "sha256": "a8a43baa17e6c826a46f75555c6c7b2d6309297bd2ad75dbbd20265e8bfad414",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/robot_run_manager/test/test_hardware_telemetry.py",
+      "sha256": "7177a571ea800b4eff6e6c0dd4836e2c04eac0d7179d4dc867808994139ac5ee",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/robot_run_manager/test/test_kill_lidar.py",
+      "sha256": "cfa7504517173c54803762a40c0b141ee42e7f7fd07601b34978b4364152807a",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/robot_run_manager/test/test_lidar.py",
+      "sha256": "8223451424987b630d56dc17cc3f43f39aed68a4ef5cd78aae325c2b0fbc1859",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/robot_run_manager/test/test_linear_calibration.py",
+      "sha256": "02ae64906deb32e6d2a77088e3c88576d556a186b9e8906950ba9ecee8e9ac17",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/robot_run_manager/test/test_optional_relay.py",
+      "sha256": "f59e136573746f1a4ca7359e2e8baffc43c0a89a21789b4a0390b90851fc660c",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/robot_run_manager/test/test_pep257.py",
+      "sha256": "5c73575cd0aa627b96193d90115ae490a67bda7d0352a6af3c3f91535ca3b3f0",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/robot_run_manager/test/test_physics_analysis.py",
+      "sha256": "f26f13c8930211c0ae9ba2347e40eb8a6490fad8ab83d3000979ded596bab92c",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/robot_run_manager/test/test_process_group_cleanup.py",
+      "sha256": "c2fe5ee8d922f8a9087661ed271f2b01b2abc8ab3e9c91b9d57ce08d7c713cef",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/robot_run_manager/test/test_recording_logging.py",
+      "sha256": "b4d59720e31e69d937bfeb285bc9132587715a52fabd60155028e5035d5f4b9e",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/robot_run_manager/test/test_recording_snapshot.py",
+      "sha256": "2b6eacf0b7cf788a243896228ed4224378294b80992a4938789f91ace585dba9",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/robot_run_manager/test/test_rgbd_audit.py",
+      "sha256": "3cfe357ed3a6afeb49fd9cd8fe05b512aa57781d1fdc76c194644b2952884396",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/robot_run_manager/test/test_rviz_minimal.py",
+      "sha256": "00bfc48639d76efa78f01cc7ccd8da779139347c10b973346c9b398990d5f029",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/robot_run_manager/test/test_scan_health.py",
+      "sha256": "e080f82e071dc95eb3279d1ff476e719798be20cb0f717cf6888fc7be7c607a2",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/sweeper_geometry/README.md",
+      "sha256": "cbbd4bafb035cb441fb79a9906a2de712fa0f3752f9266fe6fe8beb222a49ae6",
+      "matches_active_source": false
+    },
+    {
+      "path": "src/sweeper_geometry/config/geometry.yaml",
+      "sha256": "73a8a9d806e204bb7682c91b92b13f6d28f4515c3fa2585fee0040f23fab22b0",
+      "matches_active_source": false
+    },
+    {
+      "path": "src/sweeper_geometry/launch/geometry_navigation.launch.py",
+      "sha256": "ec66cd774df53ce4d0070a21d529646bd9a34b2eba90d8b7fa857d9b6dff04f9",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/sweeper_geometry/package.xml",
+      "sha256": "8edf315a08f32f719b3bfe72cc69f631216427fdc1d5d632c42cc27dabca0099",
+      "matches_active_source": false
+    },
+    {
+      "path": "src/sweeper_geometry/resource/sweeper_geometry",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/sweeper_geometry/setup.cfg",
+      "sha256": "aac9ba7acb41ee3397db18868309d69358d97ff3a79e1830a84cd5ddbae95832",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/sweeper_geometry/setup.py",
+      "sha256": "6d3db97712366ed0edfb67bc9de2cdf0bdae4a74169581166e566520a26dc915",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/sweeper_geometry/sweeper_geometry/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/sweeper_geometry/sweeper_geometry/controller.py",
+      "sha256": "f80a7cdacf31b72b1c948a17501f53e1135b8e12fb06635c30a8fc43988f0212",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/sweeper_geometry/sweeper_geometry/geometry.py",
+      "sha256": "eeb5818b3653aed17ffe6e9c874ca5170a9b9f7a97380e39ee8110bcc00f88b6",
+      "matches_active_source": false
+    },
+    {
+      "path": "src/sweeper_geometry/sweeper_geometry/replay.py",
+      "sha256": "da327b3cf43d2c351cd2e6cc73d830e2b985b41fc55f0617e5a54cfaeb7f7e44",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/sweeper_geometry/sweeper_geometry/ros_nodes.py",
+      "sha256": "771f102482d00b8cdf19112b4305fc96648cb5a4b9ec9096cc1d96eba96c2ba6",
+      "matches_active_source": false
+    },
+    {
+      "path": "src/sweeper_geometry/sweeper_geometry/safety.py",
+      "sha256": "002b0af97ab594ac75a2bb20babe05110ceb114a8852a54f0bff8722ca685723",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/sweeper_geometry/test/test_core.py",
+      "sha256": "51a635dca528fd48c9927197a9e9522b5e9893ecad6a4e132d5bf69f30717666",
+      "matches_active_source": true
+    },
+    {
+      "path": "src/sweeper_geometry/test/test_ros_integration.py",
+      "sha256": "7d775e2ee9d0e4bae2d84e7a5537502ce1d3aace2d6ffd590452bf49d7e5817a",
+      "matches_active_source": true
+    }
+  ]
+}

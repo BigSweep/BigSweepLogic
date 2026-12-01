@@ -1,5 +1,9 @@
 <?xml version="1.0"?>
+<!-- Measured chassis: 0.96 x 0.61 x 0.56 m, clearance 0.02 m; axle-centered frames. -->
 <robot name="rectangular_robot" xmlns:xacro="http://ros.org/wiki/xacro">
+
+  <xacro:arg name="d455_nominal_extrinsics" default="false"/>
+  <xacro:include filename="$(find create_description)/urdf/d455_mount.urdf.xacro"/>
 
   <xacro:arg name="cmd_vel_topic" default="cmd_vel"/>
 
@@ -28,24 +32,26 @@
   <xacro:property name="PI" value="3.1415926535897931" />
   
   <!-- Base dimensions -->
-  <xacro:property name="base_length" value="0.8" />
-  <xacro:property name="base_width" value="0.6" />  <!-- Adjusted to not extend past wheels -->
-  <xacro:property name="base_height" value="0.1" />
+  <xacro:property name="base_length" value="0.96" />
+  <xacro:property name="base_width" value="0.61" />  <!-- Adjusted to not extend past wheels -->
+  <xacro:property name="base_height" value="0.56" />
   <xacro:property name="base_mass" value="25.0" />
   
   <!-- Wheel properties -->
-  <xacro:property name="wheel_radius" value="0.12" />
+  <xacro:property name="wheel_radius" value="0.112" />
   <xacro:property name="wheel_width" value="0.05" />
   <xacro:property name="wheel_mass" value="2.0" />
   <xacro:property name="wheel_separation" value="0.57" />  <!-- Distance between rear wheels -->
-  <!-- Note: Rear wheels are forward by one wheel radius (origin is between rear wheels) -->
+  <!-- base_link is at axle height; base_footprint is directly below on the floor. -->
+  <xacro:property name="rear_overhang" value="0.24" />
+  <xacro:property name="rear_extension" value="${rear_overhang - wheel_radius}" />
   
   <!-- Caster: keep radius == wheel_radius so sphere center height matches rear axle height (level base).
        If caster_radius < wheel_radius, the front sits low and the chassis pitches nose-down (and lidar tilts). -->
   <xacro:property name="caster_radius" value="${wheel_radius}" />
   <xacro:property name="caster_mass" value="0.5" />
-  <!-- Caster at front of robot (base extends from x=0 to x=base_length, center at base_length/2) -->
-  <xacro:property name="caster_x_offset" value="${base_length}" />  <!-- Front edge of base -->
+  <!-- Front geometry stays at base_length in base_link; rear extends by rear_extension. -->
+  <xacro:property name="caster_x_offset" value="0.688" />  <!-- Front edge of base -->
   
   <!-- Sweeping wheel properties -->
   <xacro:property name="sweep_wheel_radius" value="0.15" />
@@ -53,7 +59,7 @@
   <!-- Non-physical visual marker only; Nav2 footprint handles avoidance envelope. -->
   <xacro:property name="sweep_wheel_mass" value="0.0001" />
   <!-- Sweep wheel at front of robot -->
-  <xacro:property name="sweep_wheel_x" value="${base_length}" />  <!-- Front edge of base -->
+  <xacro:property name="sweep_wheel_x" value="0.688" />  <!-- Front edge of base -->
   <xacro:property name="sweep_wheel_y" value="-0.275" />  <!-- Negative y = right side -->
   
   <!-- Macro for a wheel: axis must differ on left vs right so +joint velocity = forward for both (RViz). -->
@@ -88,32 +94,33 @@
   </xacro:macro>
 
   <!-- Base Link -->
-  <!-- Base origin is at ground level, centered between rear wheels -->
+  <!-- base_link is at the axle midpoint, 0.112 m above base_footprint.
+       Measured chassis extends x=-0.24 to +0.72 relative to the axle. -->
   <link name="base_link">
     <visual>
       <!-- In simulation, keep chassis above ground by wheel radius to avoid floor dragging. -->
-      <origin xyz="${base_length/2} 0 ${wheel_radius + base_height/2}" rpy="0 0 0"/>
+      <origin xyz="0.24 0 ${0.02 + base_height/2 - wheel_radius}" rpy="0 0 0"/>
       <geometry>
         <box size="${base_length} ${base_width} ${base_height}"/>
       </geometry>
       <material name="blue"/>
     </visual>
     <collision>
-      <origin xyz="${base_length/2} 0 ${wheel_radius + base_height/2}" rpy="0 0 0"/>
+      <origin xyz="0.24 0 ${0.02 + base_height/2 - wheel_radius}" rpy="0 0 0"/>
       <geometry>
         <box size="${base_length} ${base_width} ${base_height}"/>
       </geometry>
     </collision>
     <inertial>
-      <origin xyz="${base_length/2} 0 ${wheel_radius + base_height/2}" rpy="0 0 0"/>
+      <origin xyz="0.24 0 ${0.02 + base_height/2 - wheel_radius}" rpy="0 0 0"/>
       <mass value="${base_mass}"/>
       <inertia ixx="1.0" ixy="0" ixz="0" iyy="1.0" iyz="0" izz="1.0"/>
     </inertial>
   </link>
 
   <!-- Rear wheels for Gazebo diff-drive: keep both joint axes aligned (+Y) so forward cmd drives straight. -->
-  <xacro:wheel name="left_rear_wheel" x="${wheel_radius}" y="${wheel_separation/2}" z="${wheel_radius}" axis_xyz="0 1 0"/>
-  <xacro:wheel name="right_rear_wheel" x="${wheel_radius}" y="${-wheel_separation/2}" z="${wheel_radius}" axis_xyz="0 1 0"/>
+  <xacro:wheel name="left_rear_wheel" x="0" y="${wheel_separation/2}" z="0" axis_xyz="0 1 0"/>
+  <xacro:wheel name="right_rear_wheel" x="0" y="${-wheel_separation/2}" z="0" axis_xyz="0 1 0"/>
   <!-- Front Caster Wheel -->
   <link name="front_caster_wheel">
     <visual>
@@ -140,7 +147,7 @@
     <parent link="base_link"/>
     <child link="front_caster_wheel"/>
     <!-- Sphere center at same z as rear wheel centers (wheel_radius) so all contacts lie on z=0 when base is level. -->
-    <origin xyz="${caster_x_offset} 0 ${wheel_radius}" rpy="0 0 0"/>
+    <origin xyz="${caster_x_offset} 0 0" rpy="0 0 0"/>
   </joint>
 
   <!-- Front caster: zero Coulomb friction (ideal ball; avoids scrub braking turns). -->
@@ -170,7 +177,7 @@
     <parent link="base_link"/>
     <child link="sweeping_wheel"/>
     <!-- Keep sweeper clear of floor contact in simulation. -->
-    <origin xyz="${sweep_wheel_x} ${sweep_wheel_y} ${sweep_wheel_radius}" rpy="0 0 0"/>
+    <origin xyz="${sweep_wheel_x} ${sweep_wheel_y} ${0.15 - wheel_radius}" rpy="0 0 0"/>
   </joint>
 
   <!-- Base Footprint (for navigation) - positioned at origin between rear wheels -->
@@ -181,11 +188,14 @@
     <child link="base_link"/>
     <!-- base_footprint is at ground level (z=0) at the midpoint between rear wheels -->
     <!-- base_link origin is also at ground level, so no z offset needed -->
-    <origin xyz="${wheel_radius} 0 0" rpy="0 0 0"/>
+    <origin xyz="0 0 ${wheel_radius}" rpy="0 0 0"/>
   </joint>
 
   <!-- Keep lidar directly over rear axle (real robot mounting). -->
-  <xacro:lidar parent_link="base_link" x="${wheel_radius}" y="0" z="${base_height + 0.25}"/>
+  <xacro:lidar parent_link="base_link" x="0.10" y="0" z="${0.955 - wheel_radius}"/>
+
+  <xacro:mounted_d455 lidar_x="0.10" lidar_z="${0.955 - wheel_radius}"
+                      nominal="$(arg d455_nominal_extrinsics)"/>
 
   <!-- IMU frame for a chassis-mounted MPU-6050, centered and 0.15 m forward of the rear axle.
        Assumes board axes match robot x-forward, y-left, z-up. -->
@@ -194,7 +204,7 @@
   <joint name="imu_joint" type="fixed">
     <parent link="base_link"/>
     <child link="imu_link"/>
-    <origin xyz="${wheel_radius + 0.15} 0 ${base_height + 0.05}" rpy="0 0 0"/>
+    <origin xyz="0.15 0 ${0.15 - wheel_radius}" rpy="0 0 0"/>
   </joint>
 
   <!-- Gazebo diff-drive for Classic simulation -->

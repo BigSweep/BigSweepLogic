@@ -29,6 +29,7 @@ POSSIBILITY OF SUCH DAMAGE.
 #ifndef GENERIC_MOTOR_DRIVER__GENERIC_MOTOR_DRIVER_H_
 #define GENERIC_MOTOR_DRIVER__GENERIC_MOTOR_DRIVER_H_
 
+#include <array>
 #include <string>
 #include <vector>
 #include <mutex>
@@ -47,13 +48,6 @@ POSSIBILITY OF SUCH DAMAGE.
 #include "std_srvs/srv/empty.hpp"
 #include "tf2_ros/transform_broadcaster.h"
 
-static const double COVARIANCE[36] = {1e-5, 1e-5, 0.0,  0.0,  0.0,  1e-5,  // NOLINT(whitespace/braces)
-                                      1e-5, 1e-5, 0.0,  0.0,  0.0,  1e-5,
-                                      0.0,  0.0,  1e-5, 0.0,  0.0,  0.0,
-                                      0.0,  0.0,  0.0,  1e-5, 0.0,  0.0,
-                                      0.0,  0.0,  0.0,  0.0,  1e-5, 0.0,
-                                      1e-5, 1e-5, 0.0,  0.0,  0.0,  1e-5};
-
 struct MotorData {
   double total_encoder[2] = {0.0, 0.0};  // Total encoder counts for M1-M2 (left and right wheels) - from MAll
   double realtime_encoder[2] = {0.0, 0.0};  // Real-time encoder counts (10ms) for M1-M2 - from MTEP
@@ -70,6 +64,7 @@ private:
   int serial_fd_;
   std::atomic<bool> connected_;
   std::mutex serial_mutex_;
+  std::string serial_rx_buffer_;
   
   // Motor data
   MotorData motor_data_;
@@ -87,6 +82,9 @@ private:
   double last_left_encoder_, last_right_encoder_;
   rclcpp::Time last_odom_time_;
   bool encoders_initialized_;  // Track if encoders have been initialized
+  std::array<double, 36> odom_pose_covariance_{};
+  std::array<double, 36> odom_twist_covariance_{};
+  rclcpp::node_interfaces::OnSetParametersCallbackHandle::SharedPtr covariance_callback_;
   
   // ROS2 interfaces
   rclcpp::Subscription<geometry_msgs::msg::Twist>::SharedPtr cmd_vel_sub_;
@@ -153,7 +151,7 @@ private:
   
   // Motor control methods
   void sendMotorSpeeds(double m1, double m2, double m3, double m4);
-  void updateOdometry();
+  bool updateOdometry();
   
   // ROS2 callbacks
   void cmdVelCallback(geometry_msgs::msg::Twist::UniquePtr msg);

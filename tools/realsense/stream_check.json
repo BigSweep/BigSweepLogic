@@ -1,0 +1,55 @@
+{
+  "topics": {
+    "/camera/d455/depth/image_rect_raw": {
+      "count": 223,
+      "frame_id": "d455_depth_optical_frame",
+      "width": 640,
+      "height": 480,
+      "encoding": "16UC1",
+      "nonzero_depth_fraction_last_frame": 0.8385416666666666,
+      "unique_timestamps": 223,
+      "received_hz": 14.853006409315803,
+      "age_median_seconds": 0.013390064239501953,
+      "age_p95_seconds": 0.015719032287597655
+    },
+    "/camera/d455/depth/camera_info": {
+      "count": 223,
+      "frame_id": "d455_depth_optical_frame",
+      "intrinsics_valid": true,
+      "unique_timestamps": 223,
+      "received_hz": 14.85296132192425,
+      "age_median_seconds": 0.014180660247802734,
+      "age_p95_seconds": 0.016730427742004388
+    },
+    "/camera/d455/imu": {
+      "count": 2994,
+      "frame_id": "d455_imu_optical_frame",
+      "angular_velocity_finite": true,
+      "unique_timestamps": 2994,
+      "received_hz": 199.63935047872806,
+      "age_median_seconds": 0.0011316537857055664,
+      "age_p95_seconds": 0.0036792278289794907
+    },
+    "/camera/d455/color/image_raw": {
+      "count": 223,
+      "frame_id": "d455_color_optical_frame",
+      "width": 640,
+      "height": 480,
+      "encoding": "rgb8",
+      "unique_timestamps": 223,
+      "received_hz": 14.853664557021547,
+      "age_median_seconds": 0.019808292388916016,
+      "age_p95_seconds": 0.023043417930603025
+    },
+    "/camera/d455/color/camera_info": {
+      "count": 225,
+      "frame_id": "d455_color_optical_frame",
+      "intrinsics_valid": true,
+      "unique_timestamps": 225,
+      "received_hz": 14.987475951876961,
+      "age_median_seconds": 0.020862579345703125,
+      "age_p95_seconds": 0.024347496032714844
+    }
+  },
+  "missing": []
+}

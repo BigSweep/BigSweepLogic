@@ -1,0 +1,24 @@
+{
+  "operator_reported_serial_command": "$spd:1000,1000,0,0#",
+  "observed_effect": "Operator clarified that 1000,1000 was only an unmounted-motor test, not a forward-direction reference",
+  "driver_existing_limit": 980,
+  "tested_serial_speed_magnitudes": [
+    80,
+    150
+  ],
+  "controller_read_flash": {
+    "firmware": "1.7.3",
+    "motor_type": 1,
+    "dead_zone": 1600,
+    "pulse_line": 64,
+    "pulse_phase": 576,
+    "wheel_diameter": 230,
+    "pid": {
+      "p": 1.5,
+      "i": 0,
+      "d": 0.2
+    }
+  },
+  "note": "Dead_Zone is a PWM setting; not established as a serial spd threshold. Do not equate these units.",
+  "validated_loaded_forward_test": "/home/user/test_ws/runs/balanced-1m_20261027T211156Z/README.md"
+}

@@ -1,0 +1,9 @@
+{
+  "bag": "/home/user/test_ws/runs/2026-09-08-164300/bag",
+  "forward_samples": 2418,
+  "median_command_and_odom_v_w": [
+    0.6011612415313721,
+    0.001745998187909356,
+    -6.741480068472766e-05
+  ]
+}

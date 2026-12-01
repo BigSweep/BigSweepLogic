@@ -11,6 +11,7 @@ find_package(diagnostic_updater REQUIRED)
 find_package(geometry_msgs REQUIRED)
 find_package(nav_msgs REQUIRED)
 find_package(rclcpp REQUIRED)
+find_package(rcl_interfaces REQUIRED)
 find_package(sensor_msgs REQUIRED)
 find_package(std_msgs REQUIRED)
 find_package(std_srvs REQUIRED)
@@ -26,6 +27,7 @@ ament_target_dependencies(${PROJECT_NAME}
   geometry_msgs
   nav_msgs
   rclcpp
+  rcl_interfaces
   sensor_msgs
   std_msgs
   std_srvs
@@ -45,7 +47,13 @@ if(BUILD_TESTING)
   find_package(ament_lint_auto REQUIRED)
   find_package(ament_cmake_pytest REQUIRED)
   ament_lint_auto_find_test_dependencies()
+  ament_add_pytest_test(test_encoder_startup test/test_encoder_startup.py TIMEOUT 90)
+  ament_add_pytest_test(test_d455_navigation_cloud test/test_d455_navigation_cloud.py TIMEOUT 60)
+  ament_add_pytest_test(test_wheel_covariance test/test_wheel_covariance.py TIMEOUT 60)
   ament_add_pytest_test(test_right_wall_follower test/test_right_wall_follower.py)
+  ament_add_pytest_test(test_robot_geometry test/test_robot_geometry.py)
+  ament_add_pytest_test(test_sensor_integration test/test_sensor_integration.py)
+  ament_add_pytest_test(test_realsense_d455_launch test/test_realsense_d455_launch.py)
   ament_add_pytest_test(test_autonomy_twist_mux test/test_autonomy_twist_mux.py)
   ament_add_pytest_test(test_mapping_progress_monitor test/test_mapping_progress_monitor.py)
   ament_add_pytest_test(test_frontier_selector test/test_frontier_selector.py)
@@ -73,6 +81,7 @@ install(FILES
 
 # Install Python scripts
 install(PROGRAMS
+  scripts/d455_navigation_cloud.py
   scripts/coverage_cleaner.py
   scripts/opennav_coverage_executor.py
   scripts/autonomy_twist_mux.py
@@ -123,7 +132,7 @@ install(DIRECTORY rviz/
 # Install config files
 install(DIRECTORY config/
   DESTINATION share/${PROJECT_NAME}/config
-  FILES_MATCHING PATTERN "*.yaml"
+  FILES_MATCHING PATTERN "*.yaml" PATTERN "*.md"
 )
 
 # Install saved maps used by navigation/cleaning bringups.

@@ -1,0 +1,156 @@
+{
+  "python_wrapper": "/home/user/BigSweepLogic/tools/realsense/imu_calibration/.venv/lib/python3.10/site-packages/pyrealsense2/__init__.py",
+  "devices": [
+    {
+      "name": "RealSense D455",
+      "serial": "039222250294",
+      "firmware": "5.17.3.10",
+      "motion_profiles": [
+        {
+          "stream": "stream.accel",
+          "fps": 250,
+          "intrinsics": {
+            "data": [
+              [
+                1.0,
+                0.0,
+                0.0,
+                0.0
+              ],
+              [
+                0.0,
+                1.0,
+                0.0,
+                0.0
+              ],
+              [
+                0.0,
+                0.0,
+                1.0,
+                0.0
+              ]
+            ],
+            "noise_variances": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "bias_variances": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        },
+        {
+          "stream": "stream.accel",
+          "fps": 63,
+          "intrinsics": {
+            "data": [
+              [
+                1.0,
+                0.0,
+                0.0,
+                0.0
+              ],
+              [
+                0.0,
+                1.0,
+                0.0,
+                0.0
+              ],
+              [
+                0.0,
+                0.0,
+                1.0,
+                0.0
+              ]
+            ],
+            "noise_variances": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "bias_variances": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        },
+        {
+          "stream": "stream.gyro",
+          "fps": 400,
+          "intrinsics": {
+            "data": [
+              [
+                1.0,
+                0.0,
+                0.0,
+                0.0
+              ],
+              [
+                0.0,
+                1.0,
+                0.0,
+                0.0
+              ],
+              [
+                0.0,
+                0.0,
+                1.0,
+                0.0
+              ]
+            ],
+            "noise_variances": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "bias_variances": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        },
+        {
+          "stream": "stream.gyro",
+          "fps": 200,
+          "intrinsics": {
+            "data": [
+              [
+                1.0,
+                0.0,
+                0.0,
+                0.0
+              ],
+              [
+                0.0,
+                1.0,
+                0.0,
+                0.0
+              ],
+              [
+                0.0,
+                0.0,
+                1.0,
+                0.0
+              ]
+            ],
+            "noise_variances": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "bias_variances": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,11 +1,11 @@
 amcl:
   ros__parameters:
-    use_sim_time: True
-    alpha1: 0.2
-    alpha2: 0.2
-    alpha3: 0.2
-    alpha4: 0.2
-    alpha5: 0.2
+    use_sim_time: False
+    alpha1: 0.05
+    alpha2: 0.05
+    alpha3: 0.05
+    alpha4: 0.05
+    alpha5: 0.05
     base_frame_id: "base_footprint"
     beam_skip_distance: 0.5
     beam_skip_error_threshold: 0.9
@@ -14,12 +14,12 @@ amcl:
     global_frame_id: "map"
     lambda_short: 0.1
     laser_likelihood_max_dist: 2.0
-    laser_max_range: 100.0
-    laser_min_range: -1.0
+    laser_max_range: 8.0
+    laser_min_range: 0.1
     laser_model_type: "likelihood_field"
     max_beams: 60
-    max_particles: 2000
-    min_particles: 500
+    max_particles: 3000
+    min_particles: 750
     odom_frame_id: "odom"
     pf_err: 0.05
     pf_z: 0.99
@@ -28,30 +28,32 @@ amcl:
     resample_interval: 1
     robot_model_type: "nav2_amcl::DifferentialMotionModel"
     save_pose_rate: 0.5
+    set_initial_pose: true
     sigma_hit: 0.2
     tf_broadcast: true
     transform_tolerance: 1.0
-    update_min_a: 0.2
-    update_min_d: 0.25
-    z_hit: 0.5
-    z_max: 0.05
-    z_rand: 0.5
-    z_short: 0.05
+    update_min_a: 0.03
+    update_min_d: 0.05
+    z_hit: 0.8
+    z_max: 0.02
+    z_rand: 0.15
+    z_short: 0.03
+    initial_pose:
+      x: -2.0
+      y: -0.5
+      z: 0.0
+      yaw: 0.0
     scan_topic: scan
 
 bt_navigator:
   ros__parameters:
-    use_sim_time: True
+    use_sim_time: False
     global_frame: map
     robot_base_frame: base_footprint
     odom_topic: /odom
     bt_loop_duration: 10
     default_server_timeout: 20
     wait_for_service_timeout: 1000
-    # 'default_nav_through_poses_bt_xml' and 'default_nav_to_pose_bt_xml' are use defaults:
-    # nav2_bt_navigator/navigate_to_pose_w_replanning_and_recovery.xml
-    # nav2_bt_navigator/navigate_through_poses_w_replanning_and_recovery.xml
-    # They can be set here or via a RewrittenYaml remap from a parent launch file to Nav2.
     plugin_lib_names:
       - nav2_compute_path_to_pose_action_bt_node
       - nav2_compute_path_through_poses_action_bt_node
@@ -103,17 +105,16 @@ bt_navigator:
 
 bt_navigator_navigate_through_poses_rclcpp_node:
   ros__parameters:
-    use_sim_time: True
+    use_sim_time: False
 
 bt_navigator_navigate_to_pose_rclcpp_node:
   ros__parameters:
-    use_sim_time: True
+    use_sim_time: False
 
 coverage_server:
   ros__parameters:
-    use_sim_time: True
+    use_sim_time: False
     coordinates_in_cartesian_frame: true
-    # Rear wheel centers are 0.570 m apart in rectangular_robot.urdf.xacro.
     robot_width: 0.735
     operation_width: 0.520
     min_turning_radius: 0.500
@@ -131,74 +132,121 @@ coverage_server:
 
 controller_server:
   ros__parameters:
-    use_sim_time: True
-    controller_frequency: 20.0
-    min_x_velocity_threshold: 0.001
+    use_sim_time: False
+    controller_frequency: 10.0
+    # Keep small so Nav2 can command fine rotation / crawl at the goal (large values cause bad final pose).
+    min_x_velocity_threshold: 0.02
     min_y_velocity_threshold: 0.5
-    min_theta_velocity_threshold: 0.001
+    min_theta_velocity_threshold: 0.02
     failure_tolerance: 0.3
     progress_checker_plugin: "progress_checker"
-    goal_checker_plugins: ["general_goal_checker"] # "precise_goal_checker"
+    goal_checker_plugins: ["general_goal_checker"]
     controller_plugins: ["FollowPath"]
 
-    # Progress checker parameters
     progress_checker:
       plugin: "nav2_controller::SimpleProgressChecker"
-      required_movement_radius: 0.5
-      movement_time_allowance: 10.0
-    # Goal checker parameters
-    #precise_goal_checker:
-    #  plugin: "nav2_controller::SimpleGoalChecker"
-    #  xy_goal_tolerance: 0.25
-    #  yaw_goal_tolerance: 0.25
-    #  stateful: True
+      required_movement_radius: 0.02
+      # Final goal heading can be an in-place rotation with little/no XY movement.
+      # Keep this long enough that the progress checker does not trigger recovery
+      # before theta settles.
+      movement_time_allowance: 60.0
+
     general_goal_checker:
       stateful: True
       plugin: "nav2_controller::SimpleGoalChecker"
-      xy_goal_tolerance: 0.25
-      yaw_goal_tolerance: 0.25
-    # DWB parameters
+      # Let the rotation shim own final pose orientation before MPPI tries to
+      # force a tight forward arc close to the goal.
+      xy_goal_tolerance: 0.70
+      yaw_goal_tolerance: 0.30
+
     FollowPath:
-      plugin: "dwb_core::DWBLocalPlanner"
-      debug_trajectory_details: True
-      min_vel_x: 0.0
-      min_vel_y: 0.0
-      max_vel_x: 0.26
-      max_vel_y: 0.0
-      max_vel_theta: 1.0
-      min_speed_xy: 0.0
-      max_speed_xy: 0.26
-      min_speed_theta: 0.0
-      # Add high threshold velocity for turtlebot 3 issue.
-      # https://github.com/ROBOTIS-GIT/turtlebot3_simulations/issues/75
-      acc_lim_x: 2.5
-      acc_lim_y: 0.0
-      acc_lim_theta: 3.2
-      decel_lim_x: -2.5
-      decel_lim_y: 0.0
-      decel_lim_theta: -3.2
-      vx_samples: 20
-      vy_samples: 5
-      vtheta_samples: 20
-      sim_time: 1.7
-      linear_granularity: 0.05
-      angular_granularity: 0.025
-      transform_tolerance: 0.2
-      xy_goal_tolerance: 0.25
-      trans_stopped_velocity: 0.25
-      short_circuit_trajectory_evaluation: True
-      stateful: True
-      critics: ["RotateToGoal", "Oscillation", "BaseObstacle", "GoalAlign", "PathAlign", "PathDist", "GoalDist"]
-      BaseObstacle.scale: 0.02
-      PathAlign.scale: 32.0
-      PathAlign.forward_point_distance: 0.1
-      GoalAlign.scale: 24.0
-      GoalAlign.forward_point_distance: 0.1
-      PathDist.scale: 32.0
-      GoalDist.scale: 24.0
-      RotateToGoal.scale: 32.0
-      RotateToGoal.slowing_factor: 5.0
-      RotateToGoal.lookahead_time: -1.0
+      plugin: "nav2_rotation_shim_controller::RotationShimController"
+      primary_controller: "nav2_mppi_controller::MPPIController"
+      # Rotate in place before handing back to MPPI whenever the sampled path
+      # heading differs by more than 20 degrees.
+      angular_dist_threshold: 0.35
+      angular_disengage_threshold: 0.10
+      forward_sampling_distance: 0.75
+      rotate_to_heading_angular_vel: 0.35
+      max_angular_accel: 0.8
+      simulate_ahead_time: 2.0
+      rotate_to_goal_heading: True
+      closed_loop: True
+      position_checker:
+        xy_goal_tolerance: 0.70
+        stateful: True
+      time_steps: 56
+      model_dt: 0.1
+      batch_size: 1000
+      vx_std: 0.20
+      vy_std: 0.0
+      wz_std: 0.14
+      vx_max: 0.45
+      vx_min: -0.25
+      vy_max: 0.0
+      wz_max: 0.40
+      iteration_count: 1
+      prune_distance: 1.5
+      transform_tolerance: 0.5
+      temperature: 0.3
+      gamma: 0.015
+      motion_model: "DiffDrive"
+      visualize: false
+      reset_period: 1.0
+      TrajectoryVisualizer:
+        trajectory_step: 5
+        time_step: 3
+      AckermannConstraints:
+        min_turning_r: 0.20
+      critics: [
+        "ConstraintCritic", "CostCritic", "GoalCritic",
+        "GoalAngleCritic", "PathAlignCritic", "PathFollowCritic",
+        "PathAngleCritic"
+      ]
+      ConstraintCritic:
+        enabled: true
+        cost_power: 1
+        cost_weight: 4.0
+      CostCritic:
+        enabled: true
+        cost_power: 1
+        cost_weight: 3.8
+        near_goal_distance: 0.6
+        trajectory_point_step: 2
+        consider_footprint: true
+      GoalCritic:
+        enabled: true
+        cost_power: 1
+        cost_weight: 5.0
+        threshold_to_consider: 1.4
+      GoalAngleCritic:
+        enabled: true
+        cost_power: 1
+        cost_weight: 3.0
+        threshold_to_consider: 0.6
+      PathAlignCritic:
+        enabled: true
+        cost_power: 1
+        cost_weight: 10.0
+        max_path_occupancy_ratio: 0.05
+        trajectory_point_step: 4
+        threshold_to_consider: 0.6
+        offset_from_furthest: 20
+      PathFollowCritic:
+        enabled: true
+        cost_power: 1
+        cost_weight: 5.0
+        offset_from_furthest: 6
+        threshold_to_consider: 1.2
+      PathAngleCritic:
+        enabled: true
+        cost_power: 1
+        cost_weight: 2.0
+        offset_from_furthest: 4
+        max_angle_to_furthest: 1.2
+        threshold_to_consider: 0.6
+        reversing_allowed: true
+        forward_preference: false
 
 local_costmap:
   local_costmap:
@@ -207,21 +255,52 @@ local_costmap:
       publish_frequency: 2.0
       global_frame: odom
       robot_base_frame: base_footprint
-      use_sim_time: True
+      transform_tolerance: 0.5
+      use_sim_time: False
       rolling_window: true
-      width: 3
-      height: 3
+      # Keep the full recovery trajectory and MPPI rollout inside the rolling
+      # window for the long rectangular chassis.
+      width: 6
+      height: 6
       resolution: 0.05
-      footprint: "[[1.07, 0.31], [1.07, -0.425], [0.12, -0.425], [0.12, 0.31]]"
-      plugins: ["voxel_layer", "inflation_layer"]
+      # Footprint relative to base_footprint (rear axle center):
+      # front extends to caster, and right side includes sweeping-wheel protrusion.
+      footprint: "[[1.05, 0.35], [1.05, -0.45], [-0.26, -0.45], [-0.26, 0.35]]"
+      plugins: ["voxel_layer", "d455_obstacle_layer", "inflation_layer"]
       inflation_layer:
         plugin: "nav2_costmap_2d::InflationLayer"
         cost_scaling_factor: 3.0
-        inflation_radius: 0.55
+        inflation_radius: 1.0
+      # Independent depth layer: lidar rays must not erase low camera obstacles.
+      d455_obstacle_layer:
+        plugin: "nav2_costmap_2d::VoxelLayer"
+        # Physical bringups enable this when use_d455=true; simulation stays off.
+        enabled: False
+        publish_voxel_map: False
+        origin_z: 0.0
+        z_resolution: 0.10
+        z_voxels: 16
+        max_obstacle_height: 1.5
+        mark_threshold: 0
+        observation_sources: d455_points
+        d455_points:
+          topic: /camera/d455/navigation/points
+          data_type: "PointCloud2"
+          min_obstacle_height: 0.08
+          max_obstacle_height: 1.5
+          marking: True
+          clearing: True
+          obstacle_min_range: 0.6
+          obstacle_max_range: 3.0
+          raytrace_min_range: 0.6
+          raytrace_max_range: 3.5
+          observation_persistence: 0.0
+          expected_update_rate: 0.5
+
       voxel_layer:
         plugin: "nav2_costmap_2d::VoxelLayer"
         enabled: True
-        publish_voxel_map: True
+        publish_voxel_map: False
         origin_z: 0.0
         z_resolution: 0.05
         z_voxels: 16
@@ -234,13 +313,10 @@ local_costmap:
           clearing: True
           marking: True
           data_type: "LaserScan"
-          raytrace_max_range: 3.0
+          raytrace_max_range: 12.0
           raytrace_min_range: 0.0
-          obstacle_max_range: 2.5
+          obstacle_max_range: 11.5
           obstacle_min_range: 0.0
-      static_layer:
-        plugin: "nav2_costmap_2d::StaticLayer"
-        map_subscribe_transient_local: True
       always_send_full_costmap: True
 
 global_costmap:
@@ -250,8 +326,10 @@ global_costmap:
       publish_frequency: 1.0
       global_frame: map
       robot_base_frame: base_footprint
-      use_sim_time: True
-      footprint: "[[1.07, 0.31], [1.07, -0.425], [0.12, -0.425], [0.12, 0.31]]"
+      transform_tolerance: 0.5
+      use_sim_time: False
+      # Match global costmap footprint to local costmap footprint.
+      footprint: "[[1.05, 0.35], [1.05, -0.45], [-0.26, -0.45], [-0.26, 0.35]]"
       resolution: 0.05
       track_unknown_space: true
       plugins: ["static_layer", "obstacle_layer", "inflation_layer"]
@@ -265,29 +343,27 @@ global_costmap:
           clearing: True
           marking: True
           data_type: "LaserScan"
-          raytrace_max_range: 3.0
+          raytrace_max_range: 12.0
           raytrace_min_range: 0.0
-          obstacle_max_range: 2.5
+          obstacle_max_range: 11.5
           obstacle_min_range: 0.0
       static_layer:
         plugin: "nav2_costmap_2d::StaticLayer"
         map_subscribe_transient_local: True
       inflation_layer:
         plugin: "nav2_costmap_2d::InflationLayer"
-        cost_scaling_factor: 3.0
-        inflation_radius: 0.55
+        cost_scaling_factor: 2.0
+        inflation_radius: 0.4
       always_send_full_costmap: True
 
 map_server:
   ros__parameters:
-    use_sim_time: True
-    # Overridden in launch by the "map" launch configuration or provided default value.
-    # To use in yaml, remove the default "map" value in the tb3_simulation_launch.py file & provide full path to map below.
+    use_sim_time: False
     yaml_filename: ""
 
 map_saver:
   ros__parameters:
-    use_sim_time: True
+    use_sim_time: False
     save_map_timeout: 5.0
     free_thresh_default: 0.25
     occupied_thresh_default: 0.65
@@ -295,40 +371,32 @@ map_saver:
 
 planner_server:
   ros__parameters:
-    expected_planner_frequency: 20.0
-    use_sim_time: True
+    expected_planner_frequency: 5.0
+    use_sim_time: False
     planner_plugins: ["GridBased"]
     GridBased:
-      plugin: "nav2_smac_planner/SmacPlannerLattice"
-      tolerance: 0.25
+      plugin: "nav2_smac_planner/SmacPlannerHybrid"
+      tolerance: 0.5
       allow_unknown: true
+      downsample_costmap: false
+      downsampling_factor: 1
+      angle_quantization_bins: 72
+      motion_model_for_search: "REEDS_SHEPP"
+      minimum_turning_radius: 0.20
+      reverse_penalty: 1.6
+      change_penalty: 0.15
+      non_straight_penalty: 1.2
+      cost_penalty: 2.0
+      analytic_expansion_ratio: 3.5
+      analytic_expansion_max_length: 1.5
       max_iterations: 1000000
       max_on_approach_iterations: 1000
-      max_planning_time: 5.0
-      lattice_filepath: "/opt/ros/humble/share/nav2_smac_planner/sample_primitives/5cm_resolution/0.5m_turning_radius/diff/output.json"
+      max_planning_time: 3.0
       cache_obstacle_heuristic: false
-      reverse_penalty: 2.0
-      change_penalty: 0.05
-      non_straight_penalty: 1.05
-      cost_penalty: 2.0
-      retrospective_penalty: 0.015
-      rotation_penalty: 5.0
-      analytic_expansion_ratio: 3.5
-      analytic_expansion_max_length: 2.5
-      lookup_table_size: 20.0
-      # DWB is forward-only; lattice rotation primitives provide maneuverability.
-      allow_reverse_expansion: false
-      smooth_path: true
-      smoother:
-        max_iterations: 1000
-        w_smooth: 0.3
-        w_data: 0.2
-        tolerance: 1.0e-10
-        do_refinement: true
 
 smoother_server:
   ros__parameters:
-    use_sim_time: True
+    use_sim_time: False
     smoother_plugins: ["simple_smoother"]
     simple_smoother:
       plugin: "nav2_smoother::SimpleSmoother"
@@ -354,20 +422,20 @@ behavior_server:
       plugin: "nav2_behaviors/AssistedTeleop"
     global_frame: odom
     robot_base_frame: base_footprint
-    transform_tolerance: 0.1
-    use_sim_time: true
+    transform_tolerance: 0.5
+    use_sim_time: false
     simulate_ahead_time: 2.0
-    max_rotational_vel: 1.0
-    min_rotational_vel: 0.4
-    rotational_acc_lim: 3.2
+    max_rotational_vel: 1.8
+    min_rotational_vel: 0.35
+    rotational_acc_lim: 4.0
 
 robot_state_publisher:
   ros__parameters:
-    use_sim_time: True
+    use_sim_time: False
 
 waypoint_follower:
   ros__parameters:
-    use_sim_time: True
+    use_sim_time: False
     loop_rate: 20
     stop_on_failure: false
     waypoint_task_executor_plugin: "wait_at_waypoint"
@@ -378,15 +446,15 @@ waypoint_follower:
 
 velocity_smoother:
   ros__parameters:
-    use_sim_time: True
-    smoothing_frequency: 20.0
+    use_sim_time: False
+    smoothing_frequency: 30.0
     scale_velocities: False
     feedback: "OPEN_LOOP"
-    max_velocity: [0.26, 0.0, 1.0]
-    min_velocity: [-0.26, 0.0, -1.0]
-    max_accel: [2.5, 0.0, 3.2]
-    max_decel: [-2.5, 0.0, -3.2]
+    max_velocity: [0.45, 0.0, 0.40]
+    min_velocity: [-0.25, 0.0, -0.40]
+    max_accel: [0.3, 0.0, 0.8]
+    max_decel: [-0.4, 0.0, -0.8]
     odom_topic: "odom"
-    odom_duration: 0.1
+    odom_duration: 0.3
     deadband_velocity: [0.0, 0.0, 0.0]
     velocity_timeout: 1.0

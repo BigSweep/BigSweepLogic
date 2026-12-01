@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 
+from nav2_common.launch import RewrittenYaml
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
 from launch.conditions import IfCondition
@@ -11,6 +12,54 @@ from launch.launch_description_sources import PythonLaunchDescriptionSource
 from ament_index_python.packages import get_package_share_directory, PackageNotFoundError
 
 def generate_launch_description():
+    wheel_covariance_file_arg = DeclareLaunchArgument(
+        'wheel_covariance_file',
+        default_value=PathJoinSubstitution([
+            FindPackageShare('generic_motor_driver'), 'config', 'wheel_odometry_covariance.yaml']),
+        description='Wheel odometry measurement covariance parameters')
+    use_relay_arg = DeclareLaunchArgument(
+        'use_relay', default_value='false',
+        description='Enable the optional Arduino relay board and its legacy IMU')
+    use_d455_arg = DeclareLaunchArgument(
+        'use_d455', default_value='true',
+        description='Start the mounted D455 on the physical robot (disabled with simulation time)')
+    use_d455_imu_arg = DeclareLaunchArgument(
+        'use_d455_imu', default_value='false',
+        description='Opt in to D455 gyro fusion only after bias calibration; disabled after live bias check')
+    use_d455_navigation_arg = DeclareLaunchArgument(
+        'use_d455_navigation', default_value='true',
+        description='Use reduced-rate native-depth cloud for local obstacle detection')
+    use_d455_rgbd_arg = DeclareLaunchArgument(
+        'use_d455_rgbd', default_value='false',
+        description='Enable native RGB frames for later RGB-D reconstruction')
+    d455_serial_arg = DeclareLaunchArgument('d455_serial', default_value='_039222250294')
+    d455_launch = IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(PathJoinSubstitution([
+            FindPackageShare('generic_motor_driver'), 'launch', 'realsense_d455.launch.py'])),
+        launch_arguments={
+            'serial_no': LaunchConfiguration('d455_serial'),
+            'enable_pointcloud': 'false',
+            'enable_navigation_cloud': LaunchConfiguration('use_d455_navigation'),
+            'enable_rgbd': LaunchConfiguration('use_d455_rgbd'),
+            'enable_imu': 'true',
+            'publish_mount_tf': 'false',
+        }.items(),
+        condition=IfCondition(PythonExpression([
+            "'", LaunchConfiguration('use_d455'), "'.lower() == 'true' and '",
+            LaunchConfiguration('use_sim_time'), "'.lower() != 'true'"])),
+    )
+
+    configured_nav2_params = RewrittenYaml(
+        source_file=LaunchConfiguration('nav2_params_file'),
+        param_rewrites={
+            'local_costmap.local_costmap.ros__parameters.d455_obstacle_layer.enabled':
+                PythonExpression(["'", LaunchConfiguration('use_d455'),
+                                  "'.lower() == 'true' and '",
+                                  LaunchConfiguration('use_d455_navigation'),
+                                  "'.lower() == 'true' and '",
+                                  LaunchConfiguration('use_sim_time'), "'.lower() != 'true'"]),
+        }, convert_types=True)
+
     # Declare launch arguments
     joy_dev_arg = DeclareLaunchArgument(
         'joy_dev',
@@ -92,7 +141,13 @@ def generate_launch_description():
         default_value=PathJoinSubstitution([
             FindPackageShare('generic_motor_driver'),
             'config',
-            'ekf_odom_imu.yaml'
+            PythonExpression([
+                "'ekf_odom_imu.yaml' if '", LaunchConfiguration('use_sim_time'),
+                "'.lower() == 'true' else ('ekf_d455.yaml' if '",
+                LaunchConfiguration('use_d455'), "'.lower() == 'true' and '",
+                LaunchConfiguration('use_d455_imu'), "'.lower() == 'true' else (",
+                "'ekf_odom_imu.yaml' if '", LaunchConfiguration('use_relay'),
+                "'.lower() == 'true' else 'ekf_wheel_only.yaml'))"] )
         ]),
         description='Full path to the robot_localization EKF parameters file'
     )
@@ -144,7 +199,7 @@ def generate_launch_description():
         executable='generic_motor_driver',
         name='generic_motor_driver',
         output='screen',
-        parameters=[{
+        parameters=[LaunchConfiguration('wheel_covariance_file'), {
             'base_frame': 'base_footprint',
             'odom_frame': 'odom',
             # Default to raw wheel odom TF so Nav2 always has odom->base_footprint.
@@ -156,7 +211,13 @@ def generate_launch_description():
             # Must match URDF joint names so robot_state_publisher can publish wheel TF.
             'joint_names': ['left_rear_wheel_joint', 'right_rear_wheel_joint'],
             'use_sim_time': LaunchConfiguration('use_sim_time'),
-        }]
+        }],
+        remappings=[
+            ('odom', PythonExpression([
+                "'/wheel/odometry' if '", LaunchConfiguration('use_ekf'),
+                "' == 'true' else '/odom'",
+            ])),
+        ],
     )
 
     ekf_node = Node(
@@ -176,6 +237,7 @@ def generate_launch_description():
 
     # Relay controller
     relay_controller_node = Node(
+        condition=IfCondition(LaunchConfiguration('use_relay')),
         package='generic_motor_driver',
         executable='relay_controller',
         name='relay_controller',
@@ -241,6 +303,7 @@ def generate_launch_description():
     try:
         get_package_share_directory('joy_teleop')
         relay_button_node = Node(
+            condition=IfCondition(LaunchConfiguration('use_relay')),
             package='joy_teleop',
             executable='joy_teleop',
             name='relay_button_teleop',
@@ -261,6 +324,7 @@ def generate_launch_description():
         package='rplidar_ros',
         executable='rplidar_node',
         name='rplidar_node',
+        condition=IfCondition(LaunchConfiguration('use_lidar')),
         output='screen',
         parameters=[{
             'serial_port': LaunchConfiguration('lidar_dev'),
@@ -285,7 +349,7 @@ def generate_launch_description():
         ]),
         launch_arguments={
             'use_sim_time': LaunchConfiguration('use_sim_time'),
-            'params_file': LaunchConfiguration('nav2_params_file'),
+            'params_file': configured_nav2_params,
             'map': LaunchConfiguration('map'),
             'autostart': 'True',
             'use_composition': 'False',
@@ -303,7 +367,7 @@ def generate_launch_description():
         ]),
         launch_arguments={
             'use_sim_time': LaunchConfiguration('use_sim_time'),
-            'params_file': LaunchConfiguration('nav2_params_file'),
+            'params_file': configured_nav2_params,
             'autostart': 'True',
             'use_composition': 'False',
         }.items()
@@ -320,8 +384,16 @@ def generate_launch_description():
     )
 
     return LaunchDescription([
+        DeclareLaunchArgument('use_lidar', default_value='true'),
         # Launch arguments
         joy_dev_arg,
+        wheel_covariance_file_arg,
+        use_relay_arg,
+        use_d455_arg,
+        use_d455_imu_arg,
+        d455_serial_arg,
+        use_d455_navigation_arg,
+        use_d455_rgbd_arg,
         relay_dev_arg,
         relay_baud_arg,
         relay_status_rate_arg,
@@ -339,6 +411,7 @@ def generate_launch_description():
         # Nodes
         robot_state_publisher_node,
         motor_driver_node,
+        d455_launch,
         relay_controller_node,
         ekf_node,
         joy_node,

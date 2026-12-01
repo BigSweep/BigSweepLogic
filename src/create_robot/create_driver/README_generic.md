@@ -56,8 +56,8 @@ ros2 launch generic_motor_driver generic_motor_driver.launch.py
 ros2 launch generic_motor_driver generic_motor_driver.launch.py \
   dev:=/dev/ttyUSB0 \
   baud:=115200 \
-  wheel_base:=0.3 \
-  wheel_radius:=0.05 \
+  wheel_base:=0.57 \
+  wheel_radius:=0.112 \
   motor_gear_ratio:=210.0 \
   belt_drive_ratio:=6.4
 ```
@@ -87,8 +87,8 @@ ros2 launch generic_motor_driver complete_robot.launch.py
 |-----------|---------|-------------|
 | `dev` | `/dev/ttyUSB0` | Serial device path |
 | `baud` | `115200` | Serial baud rate |
-| `wheel_base` | `0.3` | Distance between left and right wheels (meters) |
-| `wheel_radius` | `0.05` | Wheel radius (meters) |
+| `wheel_base` | `0.57` | Distance between left and right wheels (meters) |
+| `wheel_radius` | `0.112` | Wheel radius (meters) |
 | `motor_gear_ratio` | `1.0` | Motor internal gear ratio (e.g., 210.0 for 210:1) |
 | `belt_drive_ratio` | `1.0` | Belt drive ratio (e.g., 6.4 for 6.4:1) |
 | `base_frame` | `base_footprint` | Base frame ID |
@@ -228,7 +228,7 @@ ros2 launch generic_motor_driver generic_motor_driver.launch.py \
 ros2 launch generic_motor_driver generic_motor_driver.launch.py \
   motor_gear_ratio:=1.0 \
   belt_drive_ratio:=1.0 \
-  wheel_radius:=0.05
+  wheel_radius:=0.112
 ```
 
 ### Hard-coding Gear Ratios

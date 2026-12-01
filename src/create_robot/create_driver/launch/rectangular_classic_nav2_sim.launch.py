@@ -132,7 +132,7 @@ def generate_launch_description():
             'use_sim_time': True,
             'robot_description': ParameterValue(
                 Command([
-                    'xacro ', urdf_file,
+                    'xacro ', urdf_file, ' d455_nominal_extrinsics:=true',
                     ' cmd_vel_topic:=', LaunchConfiguration('cmd_vel_topic'),
                 ]),
                 value_type=str,

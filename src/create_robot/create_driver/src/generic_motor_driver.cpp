@@ -29,25 +29,50 @@ POSSIBILITY OF SUCH DAMAGE.
 #include "create_driver/generic_motor_driver.h"
 
 #include <chrono>
+#include <cmath>
 #include <memory>
 #include <string>
 #include <thread>
 #include <fcntl.h>
 #include <termios.h>
+#include <sys/ioctl.h>
 #include <unistd.h>
 #include <cstring>
 #include <sstream>
 #include <algorithm>
 #include <exception>
+#include <stdexcept>
 
 #include "tf2_geometry_msgs/tf2_geometry_msgs.hpp"
+#include "rcl_interfaces/msg/parameter_descriptor.hpp"
+#include "rcl_interfaces/msg/set_parameters_result.hpp"
+
+namespace
+{
+std::array<double, 36> covariance_from_diagonal(
+  const std::vector<double>& diagonal, const std::string& name)
+{
+  if (diagonal.size() != 6) {
+    throw std::invalid_argument(name + " must contain six finite positive variances: x,y,z,roll,pitch,yaw");
+  }
+  std::array<double, 36> matrix{};
+  for (size_t i = 0; i < diagonal.size(); ++i) {
+    if (!std::isfinite(diagonal[i]) || diagonal[i] <= 0.0) {
+      throw std::invalid_argument(name + " must contain six finite positive variances: x,y,z,roll,pitch,yaw");
+    }
+    matrix[i * 7] = diagonal[i];
+  }
+  return matrix;
+}
+}  // namespace
+
 
 GenericMotorDriver::GenericMotorDriver()
 : Node("generic_motor_driver"),
   serial_fd_(-1),
   connected_(false),
-  wheel_base_(0.61),  // Default 30cm wheelbase
-  wheel_radius_(0.112),  // Default 5cm wheel radius
+  wheel_base_(0.57),  // Measured lateral distance between wheel contact points
+  wheel_radius_(0.112),  // Calibrated drive-wheel radius
   motor_gear_ratio_(90.0),  // Default no gear reduction
   belt_drive_ratio_(6.4),  // Default no belt drive
   total_reduction_ratio_(1.0),  // Will be calculated
@@ -68,7 +93,7 @@ GenericMotorDriver::GenericMotorDriver()
   baud_ = declare_parameter<int>("baud", 115200);
   base_frame_ = declare_parameter<std::string>("base_frame", "base_footprint");
   odom_frame_ = declare_parameter<std::string>("odom_frame", "odom");
-  wheel_base_ = declare_parameter<double>("wheel_base", 0.61);
+  wheel_base_ = declare_parameter<double>("wheel_base", 0.57);
   wheel_radius_ = declare_parameter<double>("wheel_radius", 0.112);
   motor_gear_ratio_ = declare_parameter<double>("motor_gear_ratio", 90.0);
   belt_drive_ratio_ = declare_parameter<double>("belt_drive_ratio", 6.4);
@@ -140,6 +165,52 @@ GenericMotorDriver::GenericMotorDriver()
   RCLCPP_INFO_STREAM(get_logger(), "[MOTOR] JointState RViz sign: left=" << joint_state_left_sign_
                      << ", right=" << joint_state_right_sign_);
 
+  // Keep measurement covariance separate for pose and twist. These initial
+  // diagonal values preserve existing magnitudes; they are not calibrated.
+  rcl_interfaces::msg::ParameterDescriptor pose_descriptor;
+  pose_descriptor.description = "Wheel pose diagonal variances [x,y,z,roll,pitch,yaw]: m^2 then rad^2; six finite positive doubles";
+  rcl_interfaces::msg::ParameterDescriptor twist_descriptor;
+  twist_descriptor.description = "Wheel twist diagonal variances [vx,vy,vz,vroll,vpitch,vyaw]: (m/s)^2 then (rad/s)^2; six finite positive doubles";
+  odom_pose_covariance_ = covariance_from_diagonal(
+    declare_parameter<std::vector<double>>("odom_pose_covariance_diagonal",
+      std::vector<double>(6, 1e-5), pose_descriptor), "odom_pose_covariance_diagonal");
+  odom_twist_covariance_ = covariance_from_diagonal(
+    declare_parameter<std::vector<double>>("odom_twist_covariance_diagonal",
+      std::vector<double>(6, 1e-5), twist_descriptor), "odom_twist_covariance_diagonal");
+  covariance_callback_ = add_on_set_parameters_callback(
+    [this](const std::vector<rclcpp::Parameter>& parameters) {
+      auto pose = odom_pose_covariance_;
+      auto twist = odom_twist_covariance_;
+      rcl_interfaces::msg::SetParametersResult result;
+      result.successful = false;
+      try {
+        for (const auto& parameter : parameters) {
+          const auto& name = parameter.get_name();
+          if (name != "odom_pose_covariance_diagonal" && name != "odom_twist_covariance_diagonal") {
+            continue;
+          }
+          if (parameter.get_type() != rclcpp::ParameterType::PARAMETER_DOUBLE_ARRAY) {
+            throw std::invalid_argument(name + " must be a double array (use decimal values)");
+          }
+          const auto matrix = covariance_from_diagonal(parameter.as_double_array(), name);
+          if (name == "odom_pose_covariance_diagonal") {
+            pose = matrix;
+          } else {
+            twist = matrix;
+          }
+        }
+      } catch (const std::exception& ex) {
+        result.reason = ex.what();
+        return result;
+      }
+      // Default mutually-exclusive callbacks serialize this with publication.
+      // Commit neither matrix if either requested value is invalid.
+      odom_pose_covariance_ = pose;
+      odom_twist_covariance_ = twist;
+      result.successful = true;
+      return result;
+    });
+
   // Connect to serial device
   if (!connectSerial()) {
     RCLCPP_FATAL(get_logger(), "[MOTOR] Failed to establish serial connection.");
@@ -167,10 +238,8 @@ GenericMotorDriver::GenericMotorDriver()
   }
 
   // Populate initial covariances
-  for (int i = 0; i < 36; i++) {
-    odom_msg_.pose.covariance[i] = COVARIANCE[i];
-    odom_msg_.twist.covariance[i] = COVARIANCE[i];
-  }
+  odom_msg_.pose.covariance = odom_pose_covariance_;
+  odom_msg_.twist.covariance = odom_twist_covariance_;
 
   // Setup subscribers
   cmd_vel_sub_ = create_subscription<geometry_msgs::msg::Twist>(
@@ -312,38 +381,46 @@ void GenericMotorDriver::readSerialData()
   if (!connected_ || serial_fd_ < 0) {
     return;
   }
-
-  char buffer[256];
-  std::string data;
-  
   std::lock_guard<std::mutex> lock(serial_mutex_);
-  // Hard-drop any queued RX bytes so parsing uses only freshest data.
-  // This intentionally trades completeness for minimal backlog latency.
-  if (tcflush(serial_fd_, TCIFLUSH) != 0) {
-    RCLCPP_WARN_THROTTLE(
-      get_logger(), *get_clock(), 2000,
-      "[MOTOR] tcflush(TCIFLUSH) failed: %s", std::strerror(errno));
-  }
-
-  ssize_t n = read(serial_fd_, buffer, sizeof(buffer) - 1);
-  if (n > 0) {
-    buffer[n] = '\0';
-    data = std::string(buffer);
-    
-    // Parse any complete messages in the buffer
-    size_t start = 0;
-    while (true) {
-      size_t dollar_pos = data.find('$', start);
-      if (dollar_pos == std::string::npos) break;
-      
-      size_t hash_pos = data.find('#', dollar_pos);
-      if (hash_pos == std::string::npos) break;
-      
-      std::string message = data.substr(dollar_pos, hash_pos - dollar_pos + 1);
-      parseMotorData(message);
-      
-      start = hash_pos + 1;
+  // Drain bytes already available without flushing encoder packets or waiting
+  // for a new packet. Preserve a partial frame until the next update cycle.
+  char buffer[512];
+  size_t drained = 0;
+  while (drained < 8192) {
+    int available = 0;
+    if (ioctl(serial_fd_, FIONREAD, &available) != 0 || available <= 0) {
+      break;
     }
+    const ssize_t count = read(serial_fd_, buffer, std::min(available, static_cast<int>(sizeof(buffer))));
+    if (count <= 0) {
+      break;
+    }
+    serial_rx_buffer_.append(buffer, static_cast<size_t>(count));
+    drained += static_cast<size_t>(count);
+    while (true) {
+      const auto start = serial_rx_buffer_.find('$');
+      if (start == std::string::npos) {
+        serial_rx_buffer_.clear();
+        break;
+      }
+      serial_rx_buffer_.erase(0, start);
+      const auto end = serial_rx_buffer_.find('#');
+      const auto next_start = serial_rx_buffer_.find('$', 1);
+      if (next_start != std::string::npos && (end == std::string::npos || next_start < end)) {
+        serial_rx_buffer_.erase(0, next_start);
+        continue;
+      }
+      if (end == std::string::npos) {
+        break;
+      }
+      parseMotorData(serial_rx_buffer_.substr(0, end + 1));
+      serial_rx_buffer_.erase(0, end + 1);
+    }
+  }
+  if (serial_rx_buffer_.size() > 8192) {
+    serial_rx_buffer_.clear();
+    RCLCPP_WARN_THROTTLE(get_logger(), *get_clock(), 2000,
+                        "[MOTOR] Dropped oversized incomplete serial frame");
   }
 }
 
@@ -365,45 +442,49 @@ void GenericMotorDriver::parseMotorData(const std::string& data)
   auto parse_first_two_values = [&](const std::string& payload, double (&target)[2], bool update_timestamp) {
     std::stringstream ss(payload);
     std::string item;
-    int i = 0;
-
-    while (std::getline(ss, item, ',') && i < 4) {
-      if (i < 2) {  // Only store M1 and M2
+    double values[2];
+    // Commit both channels atomically; an incomplete/invalid packet must never
+    // establish the absolute-encoder baseline or mix old and new wheel counts.
+    for (int i = 0; i < 2; ++i) {
+      try {
+        if (!std::getline(ss, item, ',')) {
+          throw std::invalid_argument("missing wheel channel");
+        }
         const auto first = item.find_first_not_of(" \t\r\n");
         if (first == std::string::npos) {
-          RCLCPP_WARN_THROTTLE(get_logger(), *get_clock(), 2000,
-                               "[MOTOR] Empty numeric field in %s payload: '%s'",
-                               command.c_str(), payload.c_str());
-          i++;
-          continue;
+          throw std::invalid_argument("empty wheel channel");
         }
         const auto last = item.find_last_not_of(" \t\r\n");
         const std::string token = item.substr(first, last - first + 1);
-
-        try {
-          target[i] = std::stod(token);
-        } catch (const std::exception& ex) {
-          RCLCPP_WARN_THROTTLE(get_logger(), *get_clock(), 2000,
-                               "[MOTOR] Failed parsing %s token '%s' in payload '%s': %s",
-                               command.c_str(), token.c_str(), payload.c_str(), ex.what());
+        size_t consumed = 0;
+        values[i] = std::stod(token, &consumed);
+        if (consumed != token.size() || !std::isfinite(values[i])) {
+          throw std::invalid_argument("invalid wheel count");
         }
+      } catch (const std::exception& ex) {
+        RCLCPP_WARN_THROTTLE(get_logger(), *get_clock(), 2000,
+                            "[MOTOR] Ignoring invalid %s payload '%s': %s",
+                            command.c_str(), payload.c_str(), ex.what());
+        return false;
       }
-      i++;
     }
-
+    target[0] = values[0];
+    target[1] = values[1];
     if (update_timestamp) {
       motor_data_.timestamp = this->get_clock()->now();
     }
+    return true;
   };
-  
+
   if (command == "MAll") {
     // Parse total encoder data: $MAll:M1,M2,M3,M4# (only use M1 and M2)
     size_t colon_pos = data.find(':');
     if (colon_pos != std::string::npos) {
       std::string values = data.substr(colon_pos + 1, data.length() - colon_pos - 2);
       std::lock_guard<std::mutex> lock(motor_data_mutex_);
-      parse_first_two_values(values, motor_data_.total_encoder, true);
-      total_encoder_initialized_ = true;
+      if (parse_first_two_values(values, motor_data_.total_encoder, true)) {
+        total_encoder_initialized_ = true;
+      }
       //RCLCPP_INFO(get_logger(), "[MOTOR] Updated total encoders: [%.1f, %.1f]", 
       //             motor_data_.total_encoder[0], motor_data_.total_encoder[1]);
     }
@@ -463,84 +544,60 @@ void GenericMotorDriver::sendMotorSpeeds(double m1, double m2, double m3, double
   }
 }
 
-void GenericMotorDriver::updateOdometry()
+bool GenericMotorDriver::updateOdometry()
 {
   std::lock_guard<std::mutex> lock(motor_data_mutex_);
-
-  // Wait for first real TOTAL encoder sample before initializing baseline.
-  // MTEP can arrive first and set timestamp while total_encoder is still default 0,0.
+  // MTEP/MSPD may arrive before MAll; only two valid absolute counts can
+  // initialize either pose or twist. Do not publish odometry before that.
   if (!total_encoder_initialized_) {
-    return;
+    return false;
   }
-  
-  // Map raw controller channels into logical left/right wheels.
+
   double left_encoder = swap_motors_ ? motor_data_.total_encoder[1] : motor_data_.total_encoder[0];
   double right_encoder = swap_motors_ ? motor_data_.total_encoder[0] : motor_data_.total_encoder[1];
-  
-  // Apply encoder inversion if needed (to fix spinning in circles when driving straight)
   if (invert_left_encoder_) {
     left_encoder = -left_encoder;
   }
   if (invert_right_encoder_) {
     right_encoder = -right_encoder;
   }
-  
-  // Initialize encoders on first reading to avoid large initial jump
+  const rclcpp::Time current_time = this->now();
   if (!encoders_initialized_) {
     last_left_encoder_ = left_encoder;
     last_right_encoder_ = right_encoder;
-    encoders_initialized_ = true;
-    RCLCPP_INFO(get_logger(), "[MOTOR] Initialized logical encoders: L=%.1f, R=%.1f (inverted: L=%s, R=%s, swap=%s)",
-                 left_encoder, right_encoder,
-                 invert_left_encoder_ ? "yes" : "no",
-                 invert_right_encoder_ ? "yes" : "no",
-                 swap_motors_ ? "yes" : "no");
-    last_odom_time_ = this->now();
-    return;  // Skip first update to avoid large jump
-  }
-  
-  rclcpp::Time current_time = this->now();
-  double dt = (current_time - last_odom_time_).seconds();
-  
-  // Calculate encoder deltas
-  double left_delta = left_encoder - last_left_encoder_;
-  double right_delta = right_encoder - last_right_encoder_;
-  
-  // Check if encoders have meaningfully changed (at least 1 encoder count difference)
-  // This prevents unnecessary updates when robot is stationary
-  bool encoders_changed = (std::abs(left_delta) >= 1.0) || (std::abs(right_delta) >= 1.0);
-  
-  // Only update if encoders have changed AND sufficient time has passed.
-  // Keep this small to avoid visible odom lag at 20 Hz loop rates.
-  if (encoders_changed && dt > 0.01) {
-    // Convert encoder counts to wheel rotations, accounting for gear ratios
-    double left_wheel_rotations = left_delta / (64.0 * total_reduction_ratio_);
-    double right_wheel_rotations = right_delta / (64.0 * total_reduction_ratio_);
-    
-    // Convert wheel rotations to linear distance
-    double left_distance = left_wheel_rotations * (2.0 * M_PI * wheel_radius_);
-    double right_distance = right_wheel_rotations * (2.0 * M_PI * wheel_radius_);
-    
-    double delta_distance = linear_odom_sign_ * (left_distance + right_distance) / 2.0;
-    // Angular velocity: positive = counter-clockwise (left wheel forward, right wheel backward)
-    // Formula: (left - right) / wheel_base gives positive for counter-clockwise
-    double delta_theta = (left_distance - right_distance) / wheel_base_;
-    
-    // Debug: Log odometry deltas occasionally (reduced frequency for performance)
-    static int odom_debug_counter = 0;
-    if (++odom_debug_counter % 200 == 0) {  // Every 20 seconds at 10 Hz
-      RCLCPP_DEBUG(get_logger(), "[MOTOR] Odometry: delta_dist=%.4f, delta_theta=%.4f, encoder_deltas: L=%.1f, R=%.1f",
-                   delta_distance, delta_theta, left_delta, right_delta);
-    }
-    
-    x_ += delta_distance * cos(theta_);
-    y_ += delta_distance * sin(theta_);
-    theta_ += delta_theta;
-    
-    last_left_encoder_ = left_encoder;
-    last_right_encoder_ = right_encoder;
     last_odom_time_ = current_time;
+    encoders_initialized_ = true;
+    odom_msg_.twist.twist.linear.x = 0.0;
+    odom_msg_.twist.twist.angular.z = 0.0;
+    RCLCPP_INFO(get_logger(), "[MOTOR] Initialized logical encoders: L=%.1f, R=%.1f (inverted: L=%s, R=%s, swap=%s)",
+                left_encoder, right_encoder,
+                invert_left_encoder_ ? "yes" : "no",
+                invert_right_encoder_ ? "yes" : "no",
+                swap_motors_ ? "true" : "false");
+    return true;
   }
+
+  const double dt = (current_time - last_odom_time_).seconds();
+  if (dt <= 0.01) {
+    return true;
+  }
+  // Pose and twist use the same encoder pair, delta and time interval.
+  const double meters_per_count = (2.0 * M_PI * wheel_radius_) / (64.0 * total_reduction_ratio_);
+  const double left_distance = (left_encoder - last_left_encoder_) * meters_per_count;
+  const double right_distance = (right_encoder - last_right_encoder_) * meters_per_count;
+  const double delta_distance = linear_odom_sign_ * (left_distance + right_distance) / 2.0;
+  const double delta_theta = (left_distance - right_distance) / wheel_base_;
+  x_ += delta_distance * cos(theta_);
+  y_ += delta_distance * sin(theta_);
+  theta_ += delta_theta;
+  odom_msg_.twist.twist.linear.x = delta_distance / dt;
+  odom_msg_.twist.twist.angular.z = delta_theta / dt;
+  // Refresh at rest too, so the next movement's velocity is not averaged over
+  // the whole preceding stationary period.
+  last_left_encoder_ = left_encoder;
+  last_right_encoder_ = right_encoder;
+  last_odom_time_ = current_time;
+  return true;
 }
 
 void GenericMotorDriver::cmdVelCallback(geometry_msgs::msg::Twist::UniquePtr msg)
@@ -628,8 +685,10 @@ void GenericMotorDriver::cmdVelCallback(geometry_msgs::msg::Twist::UniquePtr msg
 
 void GenericMotorDriver::publishOdom()
 {
-  updateOdometry();
-  
+  if (!updateOdometry()) {
+    return;
+  }
+
   // Populate position info
   tf2::Quaternion tf_quat;
   tf_quat.setRPY(0.0, 0.0, theta_);
@@ -641,73 +700,11 @@ void GenericMotorDriver::publishOdom()
   odom_msg_.pose.pose.position.y = y_;
   odom_msg_.pose.pose.orientation = quat;
   
-  // Calculate velocities from total encoder data (more accurate than realtime)
-  // Use encoder deltas over time to calculate velocities
-  static double last_vel_left_encoder = 0.0;
-  static double last_vel_right_encoder = 0.0;
-  static rclcpp::Time last_vel_time = current_time;
-  static bool vel_initialized = false;
-  
-  double linear_vel = 0.0;
-  double angular_vel = 0.0;
-
-  // Hold motor_data_mutex_ only while copying encoders and updating twist-from-encoder state.
-  // TF and odom publish do not need the mutex and were unnecessarily delaying publishJointState.
-  {
-    std::lock_guard<std::mutex> lock(motor_data_mutex_);
-
-    double left_encoder = swap_motors_ ? motor_data_.total_encoder[1] : motor_data_.total_encoder[0];
-    double right_encoder = swap_motors_ ? motor_data_.total_encoder[0] : motor_data_.total_encoder[1];
-    if (invert_left_encoder_) {
-      left_encoder = -left_encoder;
-    }
-    if (invert_right_encoder_) {
-      right_encoder = -right_encoder;
-    }
-
-    if (vel_initialized) {
-      double dt = (current_time - last_vel_time).seconds();
-
-      if (dt > 0.01) {
-        double left_delta = left_encoder - last_vel_left_encoder;
-        double right_delta = right_encoder - last_vel_right_encoder;
-
-        double left_wheel_rotations = left_delta / (64.0 * total_reduction_ratio_);
-        double right_wheel_rotations = right_delta / (64.0 * total_reduction_ratio_);
-
-        double left_distance = left_wheel_rotations * (2.0 * M_PI * wheel_radius_);
-        double right_distance = right_wheel_rotations * (2.0 * M_PI * wheel_radius_);
-
-        double left_vel = left_distance / dt;
-        double right_vel = right_distance / dt;
-
-        linear_vel = linear_odom_sign_ * (left_vel + right_vel) / 2.0;
-        angular_vel = (left_vel - right_vel) / wheel_base_;
-
-        last_vel_left_encoder = left_encoder;
-        last_vel_right_encoder = right_encoder;
-        last_vel_time = current_time;
-      } else {
-        linear_vel = odom_msg_.twist.twist.linear.x;
-        angular_vel = odom_msg_.twist.twist.angular.z;
-      }
-    } else {
-      last_vel_left_encoder = left_encoder;
-      last_vel_right_encoder = right_encoder;
-      last_vel_time = current_time;
-      vel_initialized = true;
-    }
-  }
-
-  odom_msg_.twist.twist.linear.x = linear_vel;
   odom_msg_.twist.twist.linear.y = 0.0;
-  odom_msg_.twist.twist.angular.z = angular_vel;
-  
+
   // Update covariances
-  for (int i = 0; i < 36; i++) {
-    odom_msg_.pose.covariance[i] = COVARIANCE[i];
-    odom_msg_.twist.covariance[i] = COVARIANCE[i];
-  }
+  odom_msg_.pose.covariance = odom_pose_covariance_;
+  odom_msg_.twist.covariance = odom_twist_covariance_;
   
   if (publish_tf_) {
     tf_odom_.header.stamp = this->now();
@@ -861,15 +858,14 @@ void GenericMotorDriver::spinOnce()
 int main(int argc, char** argv)
 {
   rclcpp::init(argc, argv);
-  auto motor_driver = std::make_shared<GenericMotorDriver>();
-  
   try {
+    auto motor_driver = std::make_shared<GenericMotorDriver>();
     rclcpp::spin(motor_driver);
-  } catch (std::runtime_error& ex) {
-    RCLCPP_FATAL_STREAM(motor_driver->get_logger(), "[MOTOR] Runtime error: " << ex.what());
+  } catch (const std::exception& ex) {
+    RCLCPP_FATAL(rclcpp::get_logger("generic_motor_driver"), "[MOTOR] Startup/runtime error: %s", ex.what());
+    rclcpp::shutdown();
     return 1;
   }
-  
   rclcpp::shutdown();
   return 0;
 }

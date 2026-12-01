@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:include filename="$(find realsense2_description)/urdf/_d455.urdf.xacro"/>
+  <!-- Measurements use robot axes, NOT the rotated real laser_frame axes.
+       Front of sensors is interpreted as the glass plane; y=0 is assumed.
+       Vendor geometry: glass 0.1 mm behind faceplate, tripod-to-front 15.8 mm,
+       height 29 mm. The driver owns calibrated frames below d455_link. -->
+  <xacro:macro name="mounted_d455" params="lidar_x lidar_z nominal:=false">
+    <link name="d455_mount_reference"/>
+    <joint name="d455_mount_reference_joint" type="fixed">
+      <parent link="base_link"/><child link="d455_mount_reference"/>
+      <origin xyz="${lidar_x + 0.100} 0 ${lidar_z - 0.027}" rpy="0 0 0"/>
+    </joint>
+    <xacro:sensor_d455 parent="d455_mount_reference" name="d455"
+                       use_nominal_extrinsics="${nominal}">
+      <origin xyz="${-0.0158 + 0.0001} 0 ${-0.029/2}" rpy="0 0 0"/>
+    </xacro:sensor_d455>
+  </xacro:macro>
+</robot>

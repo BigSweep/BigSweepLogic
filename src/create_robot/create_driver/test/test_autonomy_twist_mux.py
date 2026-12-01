@@ -38,3 +38,7 @@ def test_stale_high_priority_input_releases_lower_priority_input():
 
 def test_no_fresh_input_returns_none():
     assert MODULE.AutonomyTwistMux.select_source({'wall': state(20, 0.0)}, 1.0) is None
+
+
+def test_future_receipt_is_rejected_after_clock_jump():
+    assert MODULE.AutonomyTwistMux.select_source({'nav': state(10, 10.0)}, 1.0) is None

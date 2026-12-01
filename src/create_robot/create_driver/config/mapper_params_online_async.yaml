@@ -39,7 +39,7 @@
         # General Parameters
         use_scan_matching: true
         use_scan_barycenter: true
-        minimum_travel_distance: 0.2  # Update map after moving 0.2m (tuned for better tracking)
+        minimum_travel_distance: 0.05  # Process eligible scans after 5 cm of translation
         minimum_travel_heading: 0.4   # Update map after rotating 0.4 rad (~23°) (tuned for better tracking)
         scan_buffer_size: 15          # Keep more scans for better loop closure
         scan_buffer_maximum_scan_distance: 10.0
