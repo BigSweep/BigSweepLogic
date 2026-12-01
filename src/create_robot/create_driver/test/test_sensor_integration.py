@@ -138,3 +138,35 @@ def test_effective_driver_odom_and_tf_ownership(filename, use_ekf):
     assert ('odometry/filtered', '/odom') in ekf_rules
     params = yaml.safe_load(Path(context.launch_configurations['ekf_params_file']).read_text())
     assert params['ekf_filter_node']['ros__parameters']['odom0'] == '/wheel/odometry'
+
+
+@pytest.mark.parametrize('filename', [
+    'rectangular_robot.launch.py', 'complete_robot_mapping.launch.py',
+    'complete_robot_navigation.launch.py', 'complete_robot.launch.py',
+    'generic_motor_driver.launch.py',
+])
+def test_every_physical_launch_has_one_common_authority(filename):
+    context, actions=resolve(filename)
+    names=[perform_substitutions(context,normalize_to_list_of_substitutions(a.node_executable))
+           for a in actions if isinstance(a,Node)]
+    assert names.count('generic_motor_driver')==1
+    assert names.count('drive_command_authority.py')==1
+    assert 'autonomy_twist_mux.py' not in names
+    assert 'twist_mux' not in names
+
+
+@pytest.mark.parametrize('settings,expected', [
+    ({'use_nav2':'false','use_opencv_mapping_driver':'false'},'manual'),
+    ({'use_nav2':'true','use_opencv_mapping_driver':'false'},'navigation'),
+    ({'use_nav2':'false','use_opencv_mapping_driver':'true'},'wall'),
+    ({'use_exploration_supervisor':'true'},'autonomy'),
+])
+def test_physical_mapping_resolves_the_requested_authority_mode(settings,expected):
+    from launch_ros.utilities import evaluate_parameters
+    context,actions=resolve('complete_robot_mapping.launch.py',**settings)
+    authority=next(a for a in actions if isinstance(a,Node) and
+        perform_substitutions(context,normalize_to_list_of_substitutions(a.node_executable))=='drive_command_authority.py')
+    values={}
+    for item in evaluate_parameters(context,authority._Node__parameters):
+        if isinstance(item,dict):values.update(item)
+    assert values['mode']==expected

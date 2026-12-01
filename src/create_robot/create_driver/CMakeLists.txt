@@ -38,6 +38,7 @@ ament_target_dependencies(${PROJECT_NAME}
 # Add relay controller executable
 add_executable(relay_controller src/relay_controller.cpp)
 ament_target_dependencies(relay_controller
+  std_srvs
   rclcpp
   sensor_msgs
   std_msgs
@@ -47,6 +48,10 @@ if(BUILD_TESTING)
   find_package(ament_lint_auto REQUIRED)
   find_package(ament_cmake_pytest REQUIRED)
   ament_lint_auto_find_test_dependencies()
+  ament_add_pytest_test(test_relay_stop_pty test/test_relay_stop_pty.py TIMEOUT 60)
+  ament_add_pytest_test(test_relay_watchdog test/test_relay_watchdog.py)
+  ament_add_pytest_test(test_drive_authority test/test_drive_command_authority.py)
+  ament_add_pytest_test(test_drive_stop_pty test/test_drive_stop_pty.py TIMEOUT 150)
   ament_add_pytest_test(test_encoder_startup test/test_encoder_startup.py TIMEOUT 90)
   ament_add_pytest_test(test_d455_navigation_cloud test/test_d455_navigation_cloud.py TIMEOUT 60)
   ament_add_pytest_test(test_wheel_covariance test/test_wheel_covariance.py TIMEOUT 60)
@@ -84,6 +89,7 @@ install(PROGRAMS
   scripts/d455_navigation_cloud.py
   scripts/coverage_cleaner.py
   scripts/opennav_coverage_executor.py
+  scripts/drive_command_authority.py
   scripts/autonomy_twist_mux.py
   scripts/exploration_supervisor.py
   scripts/frontier_selector.py

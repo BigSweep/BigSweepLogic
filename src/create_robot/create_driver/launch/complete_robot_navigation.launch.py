@@ -278,24 +278,8 @@ def generate_launch_description():
     )
 
     twist_mux_node = Node(
-        package='twist_mux',
-        executable='twist_mux',
-        name='twist_mux',
-        output='screen',
-        parameters=[
-            PathJoinSubstitution([
-                FindPackageShare('twist_mux'),
-                'config',
-                'twist_mux_locks.yaml',
-            ]),
-            PathJoinSubstitution([
-                FindPackageShare('generic_motor_driver'),
-                'config',
-                'twist_mux_topics.yaml',
-            ]),
-            {'use_sim_time': LaunchConfiguration('use_sim_time')},
-        ],
-        remappings=[('/cmd_vel_out', '/cmd_vel')],
+        package='generic_motor_driver', executable='drive_command_authority.py',
+        name='drive_command_authority', output='screen', parameters=[{'mode': 'navigation'}],
     )
 
     # Optional relay button mapping node (requires joy_teleop package).

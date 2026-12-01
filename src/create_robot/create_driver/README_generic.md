@@ -1,3 +1,7 @@
+> Physical command routing changed: `/cmd_vel` no longer drives hardware. All
+> physical launch modes start disarmed and require reset then explicit arming.
+> Read [command authority and commissioning](../../../docs/COMMAND_AUTHORITY.md).
+
 # Generic Motor Driver
 
 A ROS2 driver for serial-based motor controllers, adapted from the Create robot driver. This driver provides a generic interface for controlling 4-channel serial motor controllers and 4-channel relay modules.

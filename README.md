@@ -121,3 +121,6 @@ it into the GUI or qualify it for physical use. Its next steps and stopping
 limitations are documented in [sweeper_geometry](src/sweeper_geometry/README.md)
 and the November report. Existing GUI/teleop/Nav2 paths retain their current
 command ownership.
+
+Physical drive modes now require explicit reset and arming. See the
+[command authority and commissioning notes](docs/COMMAND_AUTHORITY.md) before running a physical launch.

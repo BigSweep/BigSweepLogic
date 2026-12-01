@@ -201,7 +201,8 @@ def test_replay_bag_arguments_do_not_duplicate_recorded_clock(tmp_path):
 
     assert bag_records_clock(bag)
     assert '--clock' not in arguments
-    assert arguments[-2:] == ['--qos-profile-overrides-path', str(qos)]
+    index = arguments.index('--qos-profile-overrides-path')
+    assert arguments[index + 1] == str(qos)
 
 
 def test_replay_bag_arguments_publish_clock_when_bag_lacks_clock(tmp_path):

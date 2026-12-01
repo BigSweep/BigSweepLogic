@@ -6,6 +6,8 @@ Software License Agreement (BSD)
 */
 
 #include "create_driver/relay_controller.h"
+#include <sys/ioctl.h>
+#include <algorithm>
 
 #include <chrono>
 #include <memory>
@@ -92,12 +94,34 @@ RelayController::RelayController()
     std::chrono::duration<double>(1.0 / serial_read_rate_));
   serial_timer_ = create_wall_timer(serial_timer_period, std::bind(&RelayController::readSerialData, this));
 
-  RCLCPP_INFO(get_logger(), "[RELAY] Ready.");
+  sendCommand("ALL_OFF");
+  stop_sub_ = create_subscription<std_msgs::msg::Bool>(
+    "/drive/emergency_stop", rclcpp::QoS(1).reliable().transient_local(),
+    [this](std_msgs::msg::Bool::ConstSharedPtr msg) {
+      if (msg->data) { relay_stop_latched_ = true; sendCommand("ALL_OFF"); }
+    });
+  heartbeat_timer_ = create_wall_timer(std::chrono::milliseconds(100), [this]() {
+    if (!relay_stop_latched_) { sendCommand("HEARTBEAT"); }
+  });
+  reset_stop_srv_ = create_service<std_srvs::srv::Trigger>(
+    "~/reset_stop", [this](const std::shared_ptr<std_srvs::srv::Trigger::Request>,
+                          std::shared_ptr<std_srvs::srv::Trigger::Response> response) {
+      response->success = watchdog_firmware_confirmed_ && sendCommand("ALL_OFF") &&
+        sendCommand("RESET_LEASE") && sendCommand("HEARTBEAT");
+      relay_stop_latched_ = !response->success;
+      response->message = response->success ? "relay stop reset; outputs remain off" :
+        "verified watchdog firmware and serial writes required";
+    });
+  RCLCPP_INFO(get_logger(), "[RELAY] Ready; relay outputs latched off until explicit reset.");
 }
 
 RelayController::~RelayController()
 {
   RCLCPP_INFO(get_logger(), "[RELAY] Destruct sequence initiated.");
+  if (connected_ && serial_fd_ >= 0) {
+    const char stop[] = "ALL_OFF\n";
+    (void)write(serial_fd_, stop, sizeof(stop) - 1);
+  }
   disconnectSerial();
 }
 
@@ -198,7 +222,13 @@ void RelayController::readSerialData()
   
   std::lock_guard<std::mutex> lock(serial_mutex_);
   ssize_t n = 0;
-  while ((n = read(serial_fd_, buffer, sizeof(buffer) - 1)) > 0) {
+  size_t drained = 0;
+  while (drained < 8192) {
+    int available = 0;
+    if (ioctl(serial_fd_, FIONREAD, &available) != 0 || available <= 0) { break; }
+    n = read(serial_fd_, buffer, std::min(available, static_cast<int>(sizeof(buffer) - 1)));
+    if (n <= 0) { break; }
+    drained += static_cast<size_t>(n);
     buffer[n] = '\0';
     rx_buffer_ += std::string(buffer);
 
@@ -226,6 +256,14 @@ void RelayController::parseResponse(const std::string& response)
 
   RCLCPP_INFO(get_logger(), "[RELAY] Received: %s", response.c_str());
   
+  if (response == "RELAY_WATCHDOG_READY:500:RESET") {
+    watchdog_firmware_confirmed_ = true;
+    return;
+  }
+  if (response == "RELAY_WATCHDOG_STOP") {
+    relay_stop_latched_ = true;
+    return;
+  }
   if (response.find("RELAY_CONTROLLER_READY") != std::string::npos) {
     RCLCPP_INFO(get_logger(), "[RELAY] Arduino ready");
     return;
@@ -325,6 +363,10 @@ void RelayController::parseImuResponse(const std::string& payload)
 
 void RelayController::setRelay(int relayNum, bool state)
 {
+  if (state && relay_stop_latched_) {
+    RCLCPP_WARN(get_logger(), "[RELAY] Relay activation blocked by stop latch");
+    return;
+  }
   if (relayNum < 1 || relayNum > 4) {
     RCLCPP_ERROR(get_logger(), "[RELAY] Invalid relay number: %d", relayNum);
     return;
@@ -382,7 +424,13 @@ void RelayController::relayAllCallback(std_msgs::msg::UInt8MultiArray::UniquePtr
 
 void RelayController::relayCommandCallback(std_msgs::msg::String::UniquePtr msg)
 {
-  sendCommand(msg->data);
+  const auto& command = msg->data;
+  if (command == "ALL_OFF") { sendCommand(command); return; }
+  for (int relay = 1; relay <= 4; ++relay) {
+    if (command == "RELAY" + std::to_string(relay) + "_ON") { setRelay(relay, true); return; }
+    if (command == "RELAY" + std::to_string(relay) + "_OFF") { setRelay(relay, false); return; }
+  }
+  if (command == "ALL_ON" && !relay_stop_latched_) { sendCommand(command); }
 }
 
 int main(int argc, char** argv)

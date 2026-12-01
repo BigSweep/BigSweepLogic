@@ -138,6 +138,12 @@ def generate_launch_description():
     #     }]
     # )
 
+    drive_authority = Node(
+        package='generic_motor_driver', executable='drive_command_authority.py',
+        name='drive_command_authority', output='screen',
+        parameters=[{'mode': 'manual', 'command_frame': LaunchConfiguration('base_frame')}],
+    )
+
     # Generic motor driver
     motor_driver_node = Node(
         package='generic_motor_driver',
@@ -233,6 +239,7 @@ def generate_launch_description():
         robot_state_publisher_node,
         # joint_state_publisher_node,  # Disabled - motor driver publishes joint states
         motor_driver_node,
+        drive_authority,
         d455_launch,
         relay_controller_node,
         # static_transform_node,  # Not needed - URDF defines base_footprint to base_link

@@ -20,7 +20,7 @@ def test_linear_calibration_defaults_match_plan():
     assert args.linear_speed == 0.2
     assert args.duration == 20.0
     assert args.target_distance == 2.0
-    assert args.topic == '/cmd_vel'
+    assert args.topic == '/cmd_vel_calibration'
     assert args.odom_topic == '/odom'
     assert args.preroll == 1.0
 

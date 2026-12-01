@@ -357,3 +357,6 @@ by this viewer. Keep the robot stationary when adjusting the camera. Positive
 forward tilt means nose down; both signed axes should approach zero. Gravity
 alone does not establish yaw, mounting position or accelerometer bias, and the
 viewer does not modify stored mounting transforms.
+
+Physical drive modes now require explicit reset and arming. See the
+[command authority and commissioning notes](../../docs/COMMAND_AUTHORITY.md) before running a physical launch.

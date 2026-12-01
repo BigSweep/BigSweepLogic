@@ -97,10 +97,21 @@ GenericMotorDriver::GenericMotorDriver()
   wheel_radius_ = declare_parameter<double>("wheel_radius", 0.112);
   motor_gear_ratio_ = declare_parameter<double>("motor_gear_ratio", 90.0);
   belt_drive_ratio_ = declare_parameter<double>("belt_drive_ratio", 6.4);
-  latch_duration_ = rclcpp::Duration::from_seconds(declare_parameter<double>("latch_cmd_duration", 0.2));
+  const double command_timeout = declare_parameter<double>("latch_cmd_duration", 0.2);
+  encoder_timeout_ = declare_parameter<double>("encoder_timeout", 0.3);
+  if (!std::isfinite(command_timeout) || command_timeout <= 0.0 ||
+      !std::isfinite(encoder_timeout_) || encoder_timeout_ <= 0.0) {
+    throw std::invalid_argument("Drive timeouts must be finite and positive");
+  }
+  latch_duration_ = rclcpp::Duration::from_seconds(command_timeout);
+  drive_session_ = std::to_string(std::chrono::steady_clock::now().time_since_epoch().count());
   loop_hz_ = declare_parameter<double>("loop_hz", 20.0);  // Default 20 Hz for lower latency
   publish_tf_ = declare_parameter<bool>("publish_tf", true);
   max_motor_speed_ = declare_parameter<double>("max_motor_speed", 980.0);
+  if (!std::isfinite(max_motor_speed_) || max_motor_speed_ <= 0.0 || max_motor_speed_ > 1000.0 ||
+      !std::isfinite(loop_hz_) || loop_hz_ < 10.0) {
+    throw std::invalid_argument("Drive speed cap must be in (0,1000] and loop_hz must be >=10");
+  }
   invert_left_encoder_ = declare_parameter<bool>("invert_left_encoder", false);
   invert_right_encoder_ = declare_parameter<bool>("invert_right_encoder", true);
   invert_left_motor_ = declare_parameter<bool>("invert_left_motor", false);
@@ -214,8 +225,8 @@ GenericMotorDriver::GenericMotorDriver()
   // Connect to serial device
   if (!connectSerial()) {
     RCLCPP_FATAL(get_logger(), "[MOTOR] Failed to establish serial connection.");
-    rclcpp::shutdown();
-    return;
+    disconnectSerial();
+    throw std::runtime_error("Motor serial connection failed");
   }
 
   RCLCPP_INFO(get_logger(), "[MOTOR] Connection established.");
@@ -242,8 +253,33 @@ GenericMotorDriver::GenericMotorDriver()
   odom_msg_.twist.covariance = odom_twist_covariance_;
 
   // Setup subscribers
-  cmd_vel_sub_ = create_subscription<geometry_msgs::msg::Twist>(
-    "cmd_vel", 1, std::bind(&GenericMotorDriver::cmdVelCallback, this, std::placeholders::_1));
+  cmd_vel_sub_ = create_subscription<geometry_msgs::msg::TwistStamped>(
+    "/drive/cmd_vel", 1, std::bind(&GenericMotorDriver::cmdVelCallback, this, std::placeholders::_1));
+  drive_status_pub_ = create_publisher<std_msgs::msg::String>("/drive/status", 1);
+  drive_stop_sub_ = create_subscription<std_msgs::msg::Bool>(
+    "/drive/emergency_stop", rclcpp::QoS(1).reliable().transient_local(),
+    [this](std_msgs::msg::Bool::ConstSharedPtr msg) {
+      if (msg->data) { latchDriveStop("operator stop"); }
+    });
+  drive_reset_srv_ = create_service<std_srvs::srv::Trigger>(
+    "~/reset_stop", [this](const std::shared_ptr<std_srvs::srv::Trigger::Request>,
+                          std::shared_ptr<std_srvs::srv::Trigger::Response> response) {
+      response->success = encoderFresh() && encoders_initialized_ &&
+        std::abs(odom_msg_.twist.twist.linear.x) <= 0.02 &&
+        std::abs(odom_msg_.twist.twist.angular.z) <= 0.03;
+      response->message = response->success ? "driver reset; authority remains disarmed" :
+        "fresh encoder baseline and indicated stationarity required";
+      if (response->success) {
+        cached_left_motor_speed_ = cached_right_motor_speed_ = 0.0;
+        cmd_vel_filter_initialized_ = false;
+        have_drive_command_ = false;
+        command_epoch_ns_ = now().nanoseconds();
+        last_command_stamp_ns_ = 0;
+        drive_stop_latched_ = false;
+        drive_stop_reason_ = "reset";
+        sendMotorSpeeds(0, 0, 0, 0);
+      }
+    });
 
   // Setup publishers (larger queue for smoother publishing)
   odom_pub_ = create_publisher<nav_msgs::msg::Odometry>("odom", 50);
@@ -280,6 +316,12 @@ GenericMotorDriver::GenericMotorDriver()
 GenericMotorDriver::~GenericMotorDriver()
 {
   RCLCPP_INFO(get_logger(), "[MOTOR] Destruct sequence initiated.");
+  // Destruction may follow ROS context shutdown: do not publish from here.
+  // This write is best effort only; a controller-side watchdog is still needed.
+  if (connected_ && serial_fd_ >= 0) {
+    const char stop[] = "$spd:0,0,0,0#";
+    (void)write(serial_fd_, stop, sizeof(stop) - 1);
+  }
   disconnectSerial();
 }
 
@@ -291,6 +333,12 @@ bool GenericMotorDriver::connectSerial()
     return false;
   }
 
+  if (ioctl(serial_fd_, TIOCEXCL) != 0) {
+    close(serial_fd_);
+    serial_fd_ = -1;
+    RCLCPP_ERROR(get_logger(), "[MOTOR] Cannot acquire exclusive serial ownership");
+    return false;
+  }
   struct termios tty;
   if (tcgetattr(serial_fd_, &tty) != 0) {
     RCLCPP_ERROR(get_logger(), "[MOTOR] Failed to get serial attributes");
@@ -484,6 +532,7 @@ void GenericMotorDriver::parseMotorData(const std::string& data)
       std::lock_guard<std::mutex> lock(motor_data_mutex_);
       if (parse_first_two_values(values, motor_data_.total_encoder, true)) {
         total_encoder_initialized_ = true;
+        last_absolute_encoder_receipt_ = std::chrono::steady_clock::now();
       }
       //RCLCPP_INFO(get_logger(), "[MOTOR] Updated total encoders: [%.1f, %.1f]", 
       //             motor_data_.total_encoder[0], motor_data_.total_encoder[1]);
@@ -530,7 +579,13 @@ void GenericMotorDriver::sendMotorSpeeds(double m1, double m2, double m3, double
   }
   
   if (!sendCommand(ss.str())) {
-    RCLCPP_WARN(get_logger(), "[MOTOR] Failed to send motor command");
+    RCLCPP_ERROR(get_logger(), "[MOTOR] Serial command failed; drive stop latched");
+    if (!drive_stop_latched_ || drive_stop_reason_ != "serial write failure") { ++drive_fault_generation_; }
+    drive_stop_latched_ = true;
+    drive_stop_reason_ = "serial write failure";
+    have_drive_command_ = false;
+    cached_left_motor_speed_ = cached_right_motor_speed_ = 0.0;
+    (void)sendCommand("$spd:0,0,0,0#");
   }
 
   // Publish the exact integer $spd values we send over serial.
@@ -600,8 +655,74 @@ bool GenericMotorDriver::updateOdometry()
   return true;
 }
 
-void GenericMotorDriver::cmdVelCallback(geometry_msgs::msg::Twist::UniquePtr msg)
+bool GenericMotorDriver::encoderFresh() const
 {
+  return total_encoder_initialized_ &&
+    std::chrono::duration<double>(std::chrono::steady_clock::now() -
+      last_absolute_encoder_receipt_).count() <= encoder_timeout_;
+}
+
+void GenericMotorDriver::latchDriveStop(const std::string& reason)
+{
+  if (!drive_stop_latched_ || reason != drive_stop_reason_) { ++drive_fault_generation_; }
+  drive_stop_latched_ = true;
+  drive_stop_reason_ = reason;
+  have_drive_command_ = false;
+  cached_left_motor_speed_ = cached_right_motor_speed_ = 0.0;
+  filtered_cmd_lin_x_ = filtered_cmd_ang_z_ = 0.0;
+  cmd_vel_filter_initialized_ = false;
+  sendMotorSpeeds(0, 0, 0, 0);
+}
+
+void GenericMotorDriver::publishDriveStatus()
+{
+  std_msgs::msg::String message;
+  const bool stationary = encoderFresh() && encoders_initialized_ &&
+    std::abs(odom_msg_.twist.twist.linear.x) <= 0.02 &&
+    std::abs(odom_msg_.twist.twist.angular.z) <= 0.03;
+  std::ostringstream out;
+  out << "{\"session\":\"" << drive_session_ << "\",\"generation\":" << drive_fault_generation_
+      << ",\"latched\":" << (drive_stop_latched_ ? "true" : "false")
+      << ",\"encoder_fresh\":" << (encoderFresh() ? "true" : "false")
+      << ",\"stationary\":" << (stationary ? "true" : "false")
+      << ",\"reason\":\"" << drive_stop_reason_ << "\"}";
+  message.data = out.str();
+  drive_status_pub_->publish(message);
+}
+
+void GenericMotorDriver::cmdVelCallback(geometry_msgs::msg::TwistStamped::UniquePtr command)
+{
+  auto * msg = &command->twist;
+  const double values[] = {msg->linear.x, msg->linear.y, msg->linear.z,
+    msg->angular.x, msg->angular.y, msg->angular.z};
+  if (!std::all_of(std::begin(values), std::end(values), [](double value) { return std::isfinite(value); }) ||
+      msg->linear.y != 0.0 || msg->linear.z != 0.0 || msg->angular.x != 0.0 || msg->angular.y != 0.0) {
+    latchDriveStop("invalid command");
+    return;
+  }
+  if (drive_stop_latched_) { return; }
+  const int64_t stamp = rclcpp::Time(command->header.stamp).nanoseconds();
+  const double age = (now().nanoseconds() - stamp) / 1e9;
+  if (command->header.frame_id != base_frame_ || stamp <= command_epoch_ns_ ||
+      stamp <= last_command_stamp_ns_ || age < -0.02 || age > latch_duration_.seconds()) {
+    latchDriveStop("stale or invalid stamped command");
+    return;
+  }
+  auto owners = get_publishers_info_by_topic("/drive/cmd_vel");
+  if (owners.size() != 1 || owners.front().node_name() != "drive_command_authority") {
+    latchDriveStop("command ownership conflict");
+    return;
+  }
+  if (!encoderFresh()) { latchDriveStop("encoder timeout"); return; }
+  last_command_stamp_ns_ = stamp;
+  last_command_receipt_ = std::chrono::steady_clock::now();
+  have_drive_command_ = true;
+  if (msg->linear.x == 0.0 && msg->angular.z == 0.0) {
+    cached_left_motor_speed_ = cached_right_motor_speed_ = 0.0;
+    cmd_vel_filter_initialized_ = false;
+    sendMotorSpeeds(0, 0, 0, 0);
+    return;  // Stop commands never pass through a low-pass filter.
+  }
   // Convert twist to motor speeds
   // Assuming motors 1 and 2 are left and right wheels
   double linear = linear_command_sign_ * msg->linear.x;
@@ -779,38 +900,12 @@ bool GenericMotorDriver::update()
   readSerialData();
   
   // Get current time once for all checks
-  rclcpp::Time current_time = this->get_clock()->now();
-  
-  // Check if encoder data is being received (throttled check)
-  static int encoder_check_counter = 0;
-  if (++encoder_check_counter % 10 == 0) {  // Check every 10 loops instead of every loop
-    std::lock_guard<std::mutex> lock(motor_data_mutex_);
-    rclcpp::Time last_time = motor_data_.timestamp;
-    double time_since_last_data = (current_time - last_time).seconds();
-    
-    // If no data received for more than 1 second, error out
-    if (motor_data_.timestamp.nanoseconds() > 0 && time_since_last_data > 1.0) {
-      RCLCPP_ERROR_THROTTLE(get_logger(), *get_clock(), 1000,
-                            "[MOTOR] No encoder data received for %.1f seconds! Check motor controller connection.",
-                            time_since_last_data);
-      return false;
-    }
-    
-    // Warn if no data received yet (after initial grace period) - only check occasionally
-    static bool first_data_warning = true;
-    if (motor_data_.timestamp.nanoseconds() == 0 && first_data_warning) {
-      static rclcpp::Time start_time = current_time;
-      if ((current_time - start_time).seconds() > 2.0) {
-        RCLCPP_WARN_THROTTLE(get_logger(), *get_clock(), 2000,
-                             "[MOTOR] Still waiting for encoder data from motor controller...");
-        first_data_warning = false;
-      }
-    } else if (motor_data_.timestamp.nanoseconds() > 0 && first_data_warning) {
-      RCLCPP_INFO(get_logger(), "[MOTOR] Encoder data stream detected!");
-      first_data_warning = false;
-    }
+  if (!encoderFresh()) { latchDriveStop("encoder timeout"); }
+  if (have_drive_command_ && std::chrono::duration<double>(
+      std::chrono::steady_clock::now() - last_command_receipt_).count() > latch_duration_.seconds()) {
+    latchDriveStop("command timeout");
   }
-  
+
   publishOdom();
   publishJointState();
   
@@ -819,20 +914,15 @@ bool GenericMotorDriver::update()
   double m1_speed = 0.0;
   double m2_speed = 0.0;
   
-  if (last_cmd_vel_time_.nanoseconds() != 0) {
-    rclcpp::Duration time_since_cmd = current_time - last_cmd_vel_time_;
-    if (time_since_cmd < latch_duration_) {
-      // Get cached motor speeds (updated by cmd_vel callback)
-      std::lock_guard<std::mutex> lock(cmd_vel_mutex_);
-      m1_speed = cached_left_motor_speed_;
-      m2_speed = cached_right_motor_speed_;
-    }
-    // No logging for expired commands - reduces overhead
+  if (!drive_stop_latched_ && have_drive_command_) {
+    std::lock_guard<std::mutex> lock(cmd_vel_mutex_);
+    m1_speed = cached_left_motor_speed_;
+    m2_speed = cached_right_motor_speed_;
   }
-  
+
   // Send motor speeds at update loop rate
   sendMotorSpeeds(m1_speed, m2_speed, 0.0, 0.0);
-  
+  publishDriveStatus();
   return true;
 }
 

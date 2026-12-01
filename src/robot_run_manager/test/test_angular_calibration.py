@@ -20,7 +20,7 @@ def test_angular_calibration_defaults_match_plan():
     assert args.angular_speed == 0.05
     assert args.duration == 20.0
     assert args.target_yaw == 4.0
-    assert args.topic == '/cmd_vel'
+    assert args.topic == '/cmd_vel_calibration'
     assert args.odom_topic == '/odom'
     assert args.preroll == 1.0
 
