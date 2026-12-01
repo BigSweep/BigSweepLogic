@@ -67,6 +67,7 @@ from robot_run_manager.hardware_telemetry import HARDWARE_TOPIC, INVENTORY_TOPIC
 from robot_run_manager.scan_health import (
     FILTER_PARAMETER_NAMES, filter_settings_errors, scan_checks,
 )
+from robot_run_manager.camera_level_widget import CameraLevelWidget
 from robot_run_manager.lidar import LidarController
 from robot_run_manager.behavior_tree import SupervisorTree
 
@@ -1311,6 +1312,8 @@ class RunManagerWindow(QMainWindow):
 
         tabs.addTab(self._build_configuration_tab(), 'Configuration')
         tabs.addTab(self._build_behavior_tree_tab(), 'Behavior Tree')
+        self.camera_level_widget = CameraLevelWidget(self.ros_node)
+        tabs.addTab(self.camera_level_widget, 'Camera Level')
         self.setCentralWidget(tabs)
         status = QStatusBar()
         status.showMessage('Ready for preflight')

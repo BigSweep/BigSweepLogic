@@ -334,3 +334,26 @@ Recording now supports lightweight capture and independent logging evidence. See
 Use the [RGB-D camera workflow](RGBD_WORKFLOW.md) to select depth-only navigation or native RGB-D capture for offline reconstruction.
 
 Every new recording includes [hardware telemetry](HARDWARE_TELEMETRY.md) for CPU/thread allocation, memory/disk pressure, GPU activity and timing correlation.
+
+## Live camera level
+
+The **Camera Level** tab observes `/camera/d455/imu` and shows signed forward/back
+and side tilt plus total gravity inclination. It uses a rolling 1.5-second
+average, refreshes the display at 10 Hz, and hides angles during motion, invalid
+samples, or stale data. There is no tare/zero button that can conceal a mounting
+angle. The bullseye rings are scale marks, not calibration acceptance thresholds.
+
+For leveling without opening drive controls:
+
+```bash
+ros2 run robot_run_manager camera_level_gui --start-camera
+```
+
+This opens a separate window and starts only the D455 depth/IMU driver if no
+camera publisher/driver is already present. Closing the window stops the camera
+it started; an existing camera session is left running. Omit `--start-camera` to
+observe only. No motor, relay, LiDAR, navigation or command publisher is created
+by this viewer. Keep the robot stationary when adjusting the camera. Positive
+forward tilt means nose down; both signed axes should approach zero. Gravity
+alone does not establish yaw, mounting position or accelerometer bias, and the
+viewer does not modify stored mounting transforms.
