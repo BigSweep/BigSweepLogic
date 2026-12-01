@@ -67,3 +67,10 @@ review local changes, build fresh, install its launcher intentionally, verify
 package prefixes and recording directory, and perform operator-approved mode
 checks. Keep older workspaces until build, GUI, bringup and recording parity are
 verified. No filesystem cleanup of those workspaces is part of this update.
+
+Validation commands, outcomes and remaining limitations are recorded in
+[VALIDATION_TEAM_UPDATE.md](VALIDATION_TEAM_UPDATE.md).
+
+The camera helper uses the same portable DDS defaults as the desktop wrapper.
+Python package manifests declare `python3-setuptools` for build dependencies
+and retain `ament_python` as their exported build type.

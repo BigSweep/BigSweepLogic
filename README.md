@@ -22,7 +22,7 @@ live here. Each teammate builds their own installation.
 The legacy Create/Roomba bringup and metapackage were removed. Historical
 workspaces, recordings, generated installations, logs and editor backup maps
 are excluded. Existing robot workspaces are preserved on the robot computer.
-See [migration decisions](docs/TEAM_WORKSPACE.md) and the original planning
+See [migration decisions](docs/TEAM_MIGRATION.md) and the original planning
 reports in [docs/migration](docs/migration).
 
 ## Clone and build
@@ -111,7 +111,7 @@ colcon test --base-paths src
 colcon test-result --verbose
 ```
 
-See [current validation](docs/TEAM_WORKSPACE.md) for the narrower checks actually
+See [current validation](docs/VALIDATION_TEAM_UPDATE.md) for the narrower checks actually
 run for this snapshot and any limitations. Calibration/diagnostic scripts can
 command real hardware; read their instructions before execution.
 
