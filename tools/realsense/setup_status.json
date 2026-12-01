@@ -1,0 +1,53 @@
+{
+  "date": "2026-10-27",
+  "usb_connection": "USB 3, 5000 Mbit/s",
+  "serial": "039222250294",
+  "firmware": "5.17.3.10",
+  "packages": {
+    "ros-humble-librealsense2": "2.58.4-1jammy.20260830.174155",
+    "ros-humble-realsense2-camera": "4.58.4-1jammy.20260915.211150",
+    "ros-humble-realsense2-description": "4.58.4-1jammy.20260908.002050",
+    "ros-humble-pointcloud-to-laserscan": "2.0.1-3jammy.20260915.221044",
+    "v4l-utils": "1.22.1-2build1"
+  },
+  "bench_reports": [
+    "stream_check.json",
+    "stream_check_pointcloud.json"
+  ],
+  "integration_status": "Custom IMU calibration stored and SDK readback verified. Upright live ROS check: yaw bias -0.000322 rad/s (~1.11 deg/min), acceleration 9.784 m/s^2, EKF 50 Hz. Motion-only repeat bias ~-0.000477 rad/s (~1.64 deg/min). Some pitch-axis variation remains. Gyro fusion stays off pending remount/turn validation.",
+  "limitations": [
+    "Full-density cloud reception unreliable; optional cloud mode uses 2x depth decimation",
+    "60 s apparent stationary yaw bias -0.0065523 rad/s (~-22.5 deg/min); no bias correction applied; gyro fusion is opt-in pending calibration",
+    "Custom IMU intrinsic calibration now stored; remaining residual bias/temperature stability, upright verification and turn response still require validation."
+  ],
+  "integration_report": "robot_sensor_integration_report.json",
+  "physical_defaults": {
+    "use_relay": false,
+    "use_d455": true,
+    "use_d455_imu": false
+  },
+  "mounted_live_report": "mounted_test_20261027T190254Z/report.json",
+  "latest_imu_recheck": {
+    "stationary_60s_report": "mounted_test_20261027T194538Z/report.json",
+    "followup_20s_report": "mounted_test_20261027T194713Z/report.json",
+    "yaw_bias_60s_rad_s": -0.0060117946312812035,
+    "yaw_bias_20s_rad_s": -0.006297497041755004,
+    "gyro_fusion_default_enabled": false,
+    "notes": "Apparent stationary bias persists. Initial recheck received no EKF output; fresh follow-up confirmed 50 Hz EKF output and matching gyro yaw bias. Root cause of initial missing EKF output not established."
+  },
+  "imu_calibration": {
+    "session": "imu_calibration/sessions/20261027T201033Z",
+    "intrinsics_written": true,
+    "sdk_readback_verified": true,
+    "gyro_eeprom_unit_conversion_applied": true,
+    "corrected_check": "imu_calibration/sessions/20261027T201033Z/corrected_stationary_pos6.json",
+    "residual_yaw_equivalent_rad_s": -0.00033977357549668034,
+    "residual_yaw_equivalent_deg_min": -1.1680555119617657,
+    "upright_60s_and_turn_validation": "60s upright mean-bias and EKF checks passed; 30s motion-only repeat confirms corrected bias with remaining noise/vibration; physical turn validation pending",
+    "upright_60s_report": "mounted_test_20261027T202408Z/report.json",
+    "upright_yaw_bias_rad_s": -0.0003215604994535929,
+    "upright_yaw_bias_deg_min": -1.1054435686085813,
+    "upright_acceleration_norm_m_s2": 9.783869683928447,
+    "upright_motion_only_report": "imu_calibration/sessions/20261027T201033Z/corrected_stationary_upright_motion_only.json"
+  }
+}

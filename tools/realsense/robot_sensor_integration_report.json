@@ -1,0 +1,7 @@
+{
+  "synthetic_only": true,
+  "ros_domain_id": 89,
+  "ekf_yaw_rate_rad_s": 0.19607843137254904,
+  "low_obstacle_cost_percent": 100,
+  "passed": true
+}

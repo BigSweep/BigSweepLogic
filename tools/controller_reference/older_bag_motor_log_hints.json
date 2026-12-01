@@ -1,0 +1,12 @@
+[
+  {
+    "bag": "/home/user/test_ws/runs/2026-09-08-164300/bag",
+    "node": "generic_motor_driver",
+    "message": "[MOTOR] Example: forward cmd -> M1=500.0, M2=-500.0 (logical before inversion: left=-500.0, right=-500.0)"
+  },
+  {
+    "bag": "/home/user/test_ws/runs/2026-09-01-151915/bag",
+    "node": "generic_motor_driver",
+    "message": "[MOTOR] Example: forward cmd -> M1=0.0, M2=0.0 (logical before inversion: left=0.0, right=-0.0)"
+  }
+]

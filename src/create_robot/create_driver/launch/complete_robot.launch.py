@@ -1,14 +1,52 @@
 #!/usr/bin/env python3
 
+from launch.conditions import IfCondition
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
-from launch.substitutions import Command, LaunchConfiguration, PathJoinSubstitution
+from launch.substitutions import PythonExpression, Command, LaunchConfiguration, PathJoinSubstitution
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
 from launch_ros.substitutions import FindPackageShare
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 
 def generate_launch_description():
+    wheel_covariance_file_arg = DeclareLaunchArgument(
+        'wheel_covariance_file',
+        default_value=PathJoinSubstitution([
+            FindPackageShare('generic_motor_driver'), 'config', 'wheel_odometry_covariance.yaml']),
+        description='Wheel odometry measurement covariance parameters')
+    use_relay_arg = DeclareLaunchArgument(
+        'use_relay', default_value='false',
+        description='Enable the optional Arduino relay board and its legacy IMU')
+    use_d455_arg = DeclareLaunchArgument(
+        'use_d455', default_value='true',
+        description='Start the mounted D455 on the physical robot (disabled with simulation time)')
+    use_d455_imu_arg = DeclareLaunchArgument(
+        'use_d455_imu', default_value='false',
+        description='Opt in to D455 gyro fusion only after bias calibration; disabled after live bias check')
+    use_d455_navigation_arg = DeclareLaunchArgument(
+        'use_d455_navigation', default_value='true',
+        description='Use reduced-rate native-depth cloud for local obstacle detection')
+    use_d455_rgbd_arg = DeclareLaunchArgument(
+        'use_d455_rgbd', default_value='false',
+        description='Enable native RGB frames for later RGB-D reconstruction')
+    d455_serial_arg = DeclareLaunchArgument('d455_serial', default_value='_039222250294')
+    d455_launch = IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(PathJoinSubstitution([
+            FindPackageShare('generic_motor_driver'), 'launch', 'realsense_d455.launch.py'])),
+        launch_arguments={
+            'serial_no': LaunchConfiguration('d455_serial'),
+            'enable_pointcloud': 'false',
+            'enable_navigation_cloud': LaunchConfiguration('use_d455_navigation'),
+            'enable_rgbd': LaunchConfiguration('use_d455_rgbd'),
+            'enable_imu': 'true',
+            'publish_mount_tf': 'false',
+        }.items(),
+        condition=IfCondition(PythonExpression([
+            "'", LaunchConfiguration('use_d455'), "'.lower() == 'true' and '",
+            LaunchConfiguration('use_sim_time'), "'.lower() != 'true'"])),
+    )
+
     # Declare launch arguments
     dev_arg = DeclareLaunchArgument(
         'dev',
@@ -106,7 +144,7 @@ def generate_launch_description():
         executable='generic_motor_driver',
         name='generic_motor_driver',
         output='screen',
-        parameters=[{
+        parameters=[LaunchConfiguration('wheel_covariance_file'), {
             'dev': LaunchConfiguration('dev'),
             'baud': LaunchConfiguration('baud'),
             'loop_hz': LaunchConfiguration('loop_hz'),
@@ -119,6 +157,7 @@ def generate_launch_description():
 
     # Relay controller
     relay_controller_node = Node(
+        condition=IfCondition(LaunchConfiguration('use_relay')),
         package='generic_motor_driver',
         executable='relay_controller',
         name='relay_controller',
@@ -174,6 +213,13 @@ def generate_launch_description():
         # Launch arguments
         dev_arg,
         baud_arg,
+        wheel_covariance_file_arg,
+        use_relay_arg,
+        use_d455_arg,
+        use_d455_imu_arg,
+        d455_serial_arg,
+        use_d455_navigation_arg,
+        use_d455_rgbd_arg,
         relay_dev_arg,
         relay_status_rate_arg,
         loop_hz_arg,
@@ -187,6 +233,7 @@ def generate_launch_description():
         robot_state_publisher_node,
         # joint_state_publisher_node,  # Disabled - motor driver publishes joint states
         motor_driver_node,
+        d455_launch,
         relay_controller_node,
         # static_transform_node,  # Not needed - URDF defines base_footprint to base_link
         rviz_node,

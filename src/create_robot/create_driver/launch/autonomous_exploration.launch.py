@@ -10,6 +10,15 @@ from launch_ros.substitutions import FindPackageShare
 def generate_launch_description():
     """Launch the complete physical-robot autonomous exploration stack."""
     arguments = [
+        DeclareLaunchArgument('wheel_covariance_file', default_value=PathJoinSubstitution([
+            FindPackageShare('generic_motor_driver'), 'config', 'wheel_odometry_covariance.yaml'])),
+        DeclareLaunchArgument('use_relay', default_value='false'),
+        DeclareLaunchArgument('use_d455', default_value='true'),
+        DeclareLaunchArgument('use_d455_navigation', default_value='true'),
+        DeclareLaunchArgument('use_d455_rgbd', default_value='false'),
+        DeclareLaunchArgument('use_d455_imu', default_value='false'),
+        DeclareLaunchArgument('d455_serial', default_value='_039222250294'),
+        DeclareLaunchArgument('use_lidar', default_value='true'),
         DeclareLaunchArgument('use_sim_time', default_value='false'),
         DeclareLaunchArgument('rviz', default_value='true'),
         DeclareLaunchArgument('joy_dev', default_value='/dev/input/js0'),
@@ -39,6 +48,14 @@ def generate_launch_description():
             ])
         ),
         launch_arguments={
+            'wheel_covariance_file': LaunchConfiguration('wheel_covariance_file'),
+            'use_relay': LaunchConfiguration('use_relay'),
+            'use_d455': LaunchConfiguration('use_d455'),
+            'use_d455_navigation': LaunchConfiguration('use_d455_navigation'),
+            'use_d455_rgbd': LaunchConfiguration('use_d455_rgbd'),
+            'use_d455_imu': LaunchConfiguration('use_d455_imu'),
+            'd455_serial': LaunchConfiguration('d455_serial'),
+            'use_lidar': LaunchConfiguration('use_lidar'),
             'use_sim_time': LaunchConfiguration('use_sim_time'),
             'rviz': LaunchConfiguration('rviz'),
             'joy_dev': LaunchConfiguration('joy_dev'),

@@ -19,7 +19,7 @@ ros2 run generic_motor_driver drive_one_meter.py
 ```bash
 ros2 run generic_motor_driver drive_one_meter.py \
   --ros-args \
-  -p wheel_radius:=0.12 \
+  -p wheel_radius:=0.112 \
   -p wheel_base:=0.57 \
   -p motor_gear_ratio:=90.0 \
   -p belt_drive_ratio:=6.4 \

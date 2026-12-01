@@ -1,0 +1,257 @@
+AUTONOMOUS SWEEPER — CHANGES, CURRENT STATUS, AND NEXT STEPS
+Date: November 3, 2026
+Primary workspace: /home/user/BigSweepLogic
+
+PURPOSE
+Improve the existing sweeper incrementally into a simple, modular hallway
+cleaning system using LiDAR geometry and odometry. Preserve existing working
+hardware interfaces and operating launch modes. Use the installed ROS 2
+engineering skill as the technical reference.
+
+1. DISCOVERY AND ARCHITECTURE DECISION
+
+The audit found 14 source packages, 34 launch files, and 57 bag databases.
+These counts describe the original audit snapshot; the new experimental
+sweeper_geometry package was added afterward.
+
+The desktop Robot Run Manager launcher builds and sources BigSweepLogic.
+Historical recordings are under /home/user/test_ws/runs. Other older workspace
+copies also exist; do not assume their code is the active implementation.
+
+The recommended incremental architecture was approved. Existing motor UART,
+encoder initialization, gearing, sign conventions, robot description, maps,
+and hardware calibration work were preserved. No working packages were deleted,
+no firmware was flashed, and no physical hardware was actuated by this work.
+
+2. CHANGES IMPLEMENTED
+
+Existing physical wall follower:
+- Emergency zero and turn-only decisions bypass motion smoothing.
+- Stops clear previous command and wall-estimation filter history.
+- Invalid scans and insufficient observed forward space inhibit motion.
+- Old, repeated, missing, and excessively future scan timestamps are rejected.
+- Acquisition age and monotonic receipt age are checked separately.
+- A steady-clock watchdog continues to operate when ROS time pauses.
+
+Existing velocity multiplexer:
+- Input freshness uses monotonic time and a steady timer.
+- Negative command ages are rejected.
+- These changes improve freshness; the multiplexer is not an independent
+  collision or physical emergency-stop system.
+
+Mapping launch:
+- Corrected the misplaced odometry remapping.
+- With EKF enabled, the motor driver publishes /wheel/odometry and the EKF
+  provides /odom and the intended odometry transform.
+- With EKF disabled, the driver provides raw /odom and its transform.
+- Added regression checks for resolved remappings and TF ownership settings.
+
+Simulation wall tracing and coordination:
+- Added scan validity, coverage, and freshness checks.
+- Added /wall_sensor_fault reporting to the coordinator.
+- Sensor loss after healthy operation latches SENSOR_STOP and blocks cached
+  navigation, wall, and recovery commands.
+- Old wall-alignment goals are cancelled; late pre-fault success cannot be
+  treated as valid current alignment.
+- Added explicit sensor-stop reset and command-cache invalidation.
+- The reset service is /exploration_coordinator/reset_sensor_stop (Trigger).
+  It has no GUI button yet. Before using it, restore sensor health, review the
+  fault, cancel the previous Nav2 mission, and intentionally restart the mission.
+
+Tests and registration:
+- Added regressions for the defects above.
+- Registered previously omitted geometry, sensor-integration, and D455 launch
+  tests in the driver package.
+- Registered simulation safety regressions.
+
+New experimental package: sweeper_geometry
+- One geometry navigator with ordinary modules for wall estimation, centering,
+  right-wall following, speed selection, and conservative corner decisions.
+- A separate velocity safety process independently validates observations,
+  timestamps, TF, command age, and the predicted swept footprint.
+- Stamped motion requests, explicit arming/reset, and latched stops.
+- Nonblocking acquisition-time scan TF lookup and bounded sensor processing.
+- No Nav2, SLAM, global costmap, OpenCV, or GUI dependency in this runtime.
+- Direct SQLite bag analysis without ROS playback or publishing recorded commands.
+
+Experimental defaults:
+- Launch: sweeper_geometry/geometry_navigation.launch.py
+- Simulation time defaults to true.
+- Gate starts DISARMED.
+- Turns default to DISABLED.
+- Checked output: /geometry/checked_cmd_vel.
+- This output is isolated from the physical motor driver.
+- No existing operating launch was replaced.
+
+3. VERIFICATION AND RESULTS
+
+Three packages built in separate build/install directories:
+- generic_motor_driver
+- create2_demo
+- sweeper_geometry
+
+The latest registered results report:
+201 checks, 0 errors, 0 failures, 0 skipped.
+This includes CTest wrappers and 186 unique Python cases:
+135 driver, 14 simulation, and 37 experimental geometry checks.
+
+The selected driver CTest run covered behavior tests named test_*; it did not
+run the entire existing workspace's copyright, C++ formatting, or static-lint
+suite. The new package passed scoped flake8, and git diff --check passed.
+
+Synthetic ROS tests verified:
+- Disarmed zero output.
+- Motion requests with fresh synthetic observations.
+- Stale-sensor stopping.
+- No automatic motion replay when observations return.
+- Explicit reset/rearm and new commands.
+- Emergency-stop latching and refusal to reset while it remains asserted.
+- Clean repeated SIGINT and SIGTERM shutdown.
+
+An initial covariance fixture run failed DDS discovery under inherited network
+settings. With consistent localhost/CycloneDDS settings, all 11 covariance cases
+passed, and the registered run passed. Failure evidence was preserved.
+
+Measured computation, not physical navigation performance:
+- Synthetic centering: approximately 1.16 ms p95.
+- Independent safety calculation: approximately 0.73 ms p95.
+- Full synthetic quarter-turn initiation: approximately 20.72 ms p95,
+  22.12 ms p99, with a roughly 35 ms maximum outlier.
+- Synthetic benchmark harness peak RSS: approximately 31 MiB.
+
+October 28 bag analysis:
+- 564 scans: 51 SENSOR_HOLD and 513 CORNER_HOLD decisions.
+- Processing approximately 1.14 ms p95; harness peak RSS approximately 53 MiB.
+- Axle-aligned scan geometry was an explicit offline assumption.
+- These holds do not demonstrate successful hallway following or cornering.
+
+The figures above do not establish deployed node memory, loaded-laptop timing,
+physical stopping, cleaning effectiveness, or field reliability.
+
+4. WHAT RUN GUI CURRENTLY INCLUDES
+
+Desktop launcher:
+/home/user/.local/bin/robot-run-manager
+
+Both the desktop launcher and Rebuild & Restart Manager explicitly build the
+existing packages, including generic_motor_driver, create2_demo, and
+robot_run_manager. Their package lists EXCLUDE sweeper_geometry.
+
+Existing-stack fixes are in the source used by the GUI's affected behaviors.
+Running processes must be stopped and restarted to load changed code or launch
+configuration. Stop behaviors, rebuild/restart the manager, then restart the
+relevant behavior to load those fixes.
+
+The experimental navigator and independent safety gate are NOT connected to
+Run GUI. Opening Run GUI does not enable or activate that gate. The new simulation
+sensor-stop reset service also has no GUI control yet.
+
+Existing GUI, teleop, and Nav2 paths can still publish commands outside the
+experimental gate. Its isolated output must not be connected to physical motors
+until final command ownership and hardware stopping behavior are qualified.
+
+5. NEXT STEPS AND COURSE OF ACTION
+
+STEP A — GUI integration without physical motor connection
+- Add sweeper_geometry to both launcher/rebuild package lists.
+- Add explicit experimental start/stop/status controls restricted to an isolated
+  simulation/mock configuration.
+- Show disarmed, armed, held, and latched states clearly.
+- Add appropriate explicit reset controls with fresh-data prerequisites.
+- Keep the existing operating modes selectable.
+- Test process startup, shutdown, duplicate-start prevention, and failure cleanup.
+
+STEP B — Confirm robot geometry and sensing
+- Verify the complete body/brush/caster/cable footprint against the real robot.
+- Confirm axle location, wheel dimensions, sensor mounting, and TF ownership.
+- Measure the effective cleaning swath and agree on overlap/coverage criteria.
+- Establish LiDAR and depth blind spots and the obstacles relevant to the task.
+
+STEP C — Corner qualification
+- Assemble labelled or known-geometry cases for inside/outside corners, narrow
+  passages, T-junctions, dead ends, doorways, occlusions, and unexpected obstacles.
+- Test off-center and angled approaches.
+- Validate the whole swept footprint, turn initiation, completion, and wall
+  reacquisition in offline tests and physics simulation.
+- Keep turns disabled by default until the supported scenarios are qualified.
+- Hold position when a feasible observed maneuver cannot be established.
+
+STEP D — Depth protection
+- Integrate bounded, reduced-rate D455 obstacle information into the experimental
+  safety path where LiDAR alone cannot observe the relevant obstacle envelope.
+- Verify timestamps, transforms, near-field blind spots, and difficult surfaces.
+- Define the response to stale or unavailable required depth observations.
+- Evaluate drop-off detection separately; a depth camera alone is not proof of it.
+
+STEP E — Deployed resource and timing measurements
+- Measure sensors + navigator + safety gate first.
+- Add depth, recording, and GUI/RViz separately to identify their costs.
+- Record sustained and peak CPU/RSS, sensor processing latency, actual navigation
+  and gate update rates, deadline misses, jitter, and command latency.
+- Measure under representative sustained load, not only short microbenchmarks.
+- Use the measured worst-case delays to inform the stopping envelope.
+
+STEP F — Command ownership and stopping qualification
+- Establish one final publisher to the physical driver-facing command topic.
+- Route every authorized GUI, teleop, and autonomy producer through the final
+  selection/safety path; remove mode-dependent bypasses only after review.
+- Verify driver and motor-controller stop-on-silence behavior.
+- Confirm cleaning-relay safe states and the independent physical emergency stop.
+- Replace or justify provisional reaction/braking assumptions with measurements.
+- Measure detection-to-decision, transport, controller response, physical stopping
+  delay/distance, and rotational stopping.
+- Begin fault testing on disconnected mock hardware.
+- Physical fault injection is a separately approved operator-run procedure using
+  appropriate restraint/containment and an independent stop. Architecture
+  approval is not authorization for physical fault injection or motor actuation.
+
+Current experimental physical-model assumptions include reaction allowance
+0.4 s, linear braking 0.25 m/s^2, and angular braking 0.4 rad/s^2. They are not
+measured guarantees. A zero ROS command is not proof of a stopped robot.
+
+STEP G — Cleaning coverage and loop completion
+- Define a pass strategy using measured effective swath and required overlap.
+- Track missed strips, excessive revisits, corners, and obstacle detours.
+- Test actual cleaning effectiveness separately from geometric floor coverage.
+- Combine travel, heading, turn sequence, and local geometry agreement for loop
+  evidence; account for odometry drift and similar-looking corridors.
+- Test deliberate non-loops and repeated corridors to prevent false completion.
+- Add sparse topological route memory only if local geometry is insufficient.
+- Treat completing a lap and completing cleaning coverage as separate criteria.
+
+STEP H — Controlled commissioning and replacement
+- After offline/mock/physics gates pass, prepare a bounded operator commissioning
+  plan with measured pass/abort criteria and an independent stop.
+- Start with hardware checks without actuation, then separately approved controlled
+  motion, and finally supervised recorded cleaning trials.
+- Compare baseline and candidate behavior on the same scenarios.
+- Replace the existing operating mode only after required tests pass and approval
+  is given. Delete or retire old functionality only with explicit approval.
+
+6. FILES AND EVIDENCE
+
+Architecture audit:
+/home/user/sweeper_audit_2026-11-03/ARCHITECTURE_REPORT.md
+
+Implementation notes:
+/home/user/BigSweepLogic/docs/GEOMETRY_IMPLEMENTATION.md
+
+Experimental interfaces, limits, and usage:
+/home/user/BigSweepLogic/src/sweeper_geometry/README.md
+
+Implementation evidence index:
+/home/user/sweeper_audit_2026-11-03/stage1/IMPLEMENTATION_REPORT.md
+
+Patch relative to pre-change snapshots, preserving earlier user modifications:
+/home/user/sweeper_audit_2026-11-03/stage1/incremental_changes.patch
+
+Test results:
+/home/user/sweeper_audit_2026-11-03/stage1/test_results.txt
+
+Separate tested installation:
+/home/user/sweeper_audit_2026-11-03/stage1/install
+
+CURRENT DECISION
+The immediate software task is explicit GUI integration for isolated experimental
+use, followed by the qualification steps above. The new mode is not yet qualified
+for unattended hallway cleaning or connected to the physical motor command path.

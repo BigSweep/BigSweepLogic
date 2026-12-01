@@ -1,0 +1,55 @@
+     Command               Explanation            Example                                              Remark
+                                                                   x: is the type of motor
+                                                                   Different values ​ ​ represent the type of motor
+     $mtype:x#       Motor model                 $mtype:1#
+                                                                   1: 520 motor 2: 310 motor 3: TT motor (with encoder) 4: TT motor (without
+                                                                   encoder)
+
+                                                                   xxxx: is the dead zone value, which needs to be measured.
+                     Configure the motor
+ $deadzone:xxxx#                              $deadzone:1650#      By changing this value, the minimum vibration of the motor can be eliminated.
+                     pwm pulse dead zone
+                                                                   The dead zone value range is (0-3600)
+
+
+                     Configure the motor                           xx: This is the motor's reduction ratio parameter.
+    $mline:xx#                                   $mline:13#
+                     phase lines                                   This value can be obtained by looking up the seller motor parameter table.
+
+
+
+                     Configure the wheel                           xx: This is the diameter of the wheel.
+  $wdiameter:xx#                               $wdiameter:50#
+                     diameter                                      This value can be measured or obtained based on the seller information.
+
+
+                                                                 x.xx,x.xx,x.xx: These are the parameters for controlling the motors p, i, and d
+                      Configure PID                              respectively.
+$MPID:x.xx,x.xx,x.xx#                        $MPID:1.5,0.03,0.1#
+                      parameters                                 Each time a pair of values ​ is changed, the chip will restart and the motor will
+                                                                 stop moving. This is normal.
+   $flash_reset#     Reset default
+
+
+                     Control speed of 4                            0,0,0,0: represents M1,M2,M3,M4 on the board screen.
+   $spd:0,0,0,0#                             $spd:100,-100,0,50#
+                     motors                                        The speed range is (-1000~1000) and will be invalid if it exceeds the range.
+
+
+
+
+                     Control 4 motors with                     0,0,0,0: represents M1,M2,M3,M4 on the board screen.
+  $pwm:0,0,0,0#                            $spd:0,520,300,800#
+                     PWM output                                The speed range is (-3600~3600) and will be invalid if it exceeds the range
+
+
+                                                                   $upload:0,0,0#
+                                                                   The first 0 represents: the total encoder data of the wheel rotation
+  $upload:0,0,0#     Receive encoder data      $upload:1,0,0#      The second 0 represents: the real-time encoder data of the wheel rotation
+                                                                   (10ms)
+                                                                   The third 0 represents: the speed of the wheel
+
+   $read_flash#      Query flash variables
+
+    $read_vol#       Check battery level
+

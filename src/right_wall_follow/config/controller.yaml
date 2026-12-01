@@ -1,0 +1,12 @@
+right_wall_controller:
+  ros__parameters:
+    commissioning_validated: false
+    control_frame: base_footprint
+    speed: 0.25
+    target_distance: 0.425
+    scan_timeout: 0.4 # provisional, requires measured jitter/stopping budget
+    total_latency: 0.0 # MUST measure
+    measured_braking_deceleration: 0.0 # MUST measure
+    uncertainty_margin: 0.1
+    gap_hold_seconds: 0.5
+    recovery_timeout: 3.0

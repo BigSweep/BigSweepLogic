@@ -1,0 +1,76 @@
+Clean Repo Between Machines: Migration Outline
+
+Goal
+Use /home/user/test_ws as the only clean Git-tracked ROS workspace shared between machines. Treat /home/user/test_ws_merge_robot_run_manager as a temporary/old worktree until the migration is verified.
+
+Target structure
+/home/user/test_ws/
+├── .git/
+├── .gitignore
+├── src/
+│   ├── robot_run_manager/
+│   ├── create2_demo/
+│   └── create_robot/
+├── runs/        # ignored, transferred separately
+├── build/       # ignored, regenerated
+├── install/     # ignored, regenerated
+└── log/         # ignored, regenerated
+
+What needs doing
+
+1. Decide what source from /home/user/test_ws_merge_robot_run_manager should become canonical.
+   Important folders:
+   - src/robot_run_manager
+   - src/create2_demo
+   - src/create_robot/create_driver
+   - src/create_robot/create_description
+
+2. Port wanted changes into /home/user/test_ws.
+   Do not copy build/, install/, log/, runs/, or old nested workspaces/.
+
+3. Keep runtime data out of Git.
+   .gitignore should ignore:
+   - build/
+   - install/
+   - log/
+   - runs/
+
+   Runs should move by rsync or the manager transfer feature, not GitHub.
+
+4. Repoint launch tooling to /home/user/test_ws.
+   Reinstall the desktop launcher from the consolidated workspace, or set:
+
+   export ROBOT_WORKSPACE=/home/user/test_ws
+
+5. Build and test from /home/user/test_ws.
+
+   cd /home/user/test_ws
+   source /opt/ros/humble/setup.bash
+   colcon build --symlink-install --base-paths src
+   source install/setup.bash
+
+6. Commit only the curated source state.
+   Avoid blindly adding these unless intentional:
+   - backup_maps/.../*.xcf
+   - opencv_* output folders
+   - workspaces/
+   - runs/
+
+Biggest conflict/risk areas
+- src/robot_run_manager/robot_run_manager/main.py
+- src/robot_run_manager/test/test_actions.py
+- src/create_robot/create_driver/config/nav2_params.yaml
+- src/create_robot/create_driver/launch/*.launch.py
+- src/create_robot/create_driver/src/*.cpp
+- src/create_robot/create_driver/arduino/relay_controller/relay_controller.ino
+
+Recommended migration approach
+1. Make a safety branch in /home/user/test_ws.
+2. Compare test_ws vs test_ws_merge_robot_run_manager.
+3. Copy only intentional source changes.
+4. Build.
+5. Commit.
+6. Push.
+7. On the other machine, clone or pull and build fresh.
+
+Do not delete /home/user/test_ws_merge_robot_run_manager until /home/user/test_ws launches the manager, starts bringup, records to /home/user/test_ws/runs, and passes a basic build.

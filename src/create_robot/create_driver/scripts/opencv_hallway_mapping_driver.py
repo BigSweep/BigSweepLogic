@@ -2,6 +2,7 @@
 
 import json
 import math
+import time
 from typing import Optional, Tuple
 
 import cv2
@@ -9,6 +10,7 @@ import numpy as np
 import rclpy
 from geometry_msgs.msg import Twist
 from rclpy.node import Node
+from rclpy.clock import Clock, ClockType
 from rclpy.qos import qos_profile_sensor_data
 from sensor_msgs.msg import LaserScan
 from std_msgs.msg import String
@@ -19,8 +21,8 @@ class OpenCvHallwayMappingDriver(Node):
     """Smooth, explicitly enabled right-wall follower for live SLAM mapping."""
 
     FOOTPRINT_FROM_LASER = (
-        (0.81, 0.35), (0.81, -0.45),
-        (-0.26, -0.45), (-0.26, 0.35),
+        (1.05, 0.35), (1.05, -0.45),
+        (-0.24, -0.45), (-0.24, 0.35),
     )
 
     def __init__(self):
@@ -45,6 +47,10 @@ class OpenCvHallwayMappingDriver(Node):
         self.declare_parameter('search_forward_when_uncertain', True)
         self.declare_parameter('search_angular_speed', 0.18)
         self.declare_parameter('command_timeout', 0.3)
+        self.declare_parameter('max_scan_age', 0.3)
+        self.declare_parameter('future_stamp_tolerance', 0.02)
+        self.declare_parameter('min_front_valid_fraction', 0.5)
+        self.declare_parameter('scan_frame', 'laser_frame')
         self.declare_parameter('debug_log_period', 1.0)
         self.declare_parameter('filter_alpha', 0.30)
         self.declare_parameter('command_filter_alpha', 0.35)
@@ -59,11 +65,20 @@ class OpenCvHallwayMappingDriver(Node):
             'search_angular_speed', 'command_timeout', 'debug_log_period',
             'filter_alpha', 'command_filter_alpha', 'wall_lost_timeout', 'turn_left_speed',
             'emergency_body_clearance',
+            'max_scan_age', 'future_stamp_tolerance', 'min_front_valid_fraction',
         ):
             setattr(self, name, float(self.get_parameter(name).value))
         self.enabled = bool(self.get_parameter('enabled').value)
         self.front_arc = math.radians(float(self.get_parameter('front_arc_deg').value))
         self.min_wall_points = int(self.get_parameter('min_wall_points').value)
+        self.scan_frame = str(self.get_parameter('scan_frame').value)
+        if (not math.isfinite(self.command_timeout) or self.command_timeout <= 0.0
+                or not math.isfinite(self.max_scan_age) or self.max_scan_age <= 0.0
+                or not math.isfinite(self.future_stamp_tolerance)
+                or self.future_stamp_tolerance < 0.0
+                or not 0.0 < self.min_front_valid_fraction <= 1.0
+                or not 0.0 < self.front_arc < math.pi or not self.scan_frame):
+            raise ValueError('Invalid scan watchdog, coverage or frame configuration')
         self.search_forward_when_uncertain = bool(
             self.get_parameter('search_forward_when_uncertain').value
         )
@@ -76,9 +91,13 @@ class OpenCvHallwayMappingDriver(Node):
             LaserScan, scan_topic, self.scan_callback, qos_profile_sensor_data
         )
         self.create_service(SetBool, '~/set_enabled', self.set_enabled_callback)
-        self.create_timer(self.command_timeout, self.watchdog_callback)
+        # Keep the receipt deadman alive even when /clock pauses.
+        self.watchdog_clock = Clock(clock_type=ClockType.STEADY_TIME)
+        self.create_timer(min(0.05, self.command_timeout / 2.0),
+                          self.watchdog_callback, clock=self.watchdog_clock)
 
-        self.last_scan_time = None
+        self.last_scan_received = None
+        self.last_scan_stamp = None
         self.last_debug_time = self.get_clock().now()
         self.last_cmd = Twist()
         self.filtered_right_y = None
@@ -92,10 +111,19 @@ class OpenCvHallwayMappingDriver(Node):
         )
 
     def scan_callback(self, scan: LaserScan):
-        self.last_scan_time = self.get_clock().now()
         if not self.enabled:
             self.publish_status('disabled', 0, None, None)
             return
+
+        stamp = scan.header.stamp.sec * 1_000_000_000 + scan.header.stamp.nanosec
+        error = self.scan_timing_error(stamp)
+        if error is None and self.last_scan_stamp is not None and stamp <= self.last_scan_stamp:
+            error = 'scan acquisition timestamp did not advance'
+        if error is not None:
+            self.stop_motion('STALE_SCAN', error)
+            return
+        self.last_scan_stamp = stamp
+        self.last_scan_received = time.monotonic()
 
         target, status = self.compute_command(scan)
         cmd = self.smooth_command(target)
@@ -108,11 +136,33 @@ class OpenCvHallwayMappingDriver(Node):
             self.get_logger().info(status)
 
     def watchdog_callback(self):
-        if not self.enabled or self.last_scan_time is None:
+        if not self.enabled:
             return
-        age = (self.get_clock().now() - self.last_scan_time).nanoseconds * 1e-9
-        if age > self.command_timeout:
-            self.cmd_pub.publish(Twist())
+        age = (time.monotonic() - self.last_scan_received
+               if self.last_scan_received is not None else float('inf'))
+        if not 0.0 <= age <= self.command_timeout or self.scan_timing_error(
+                self.last_scan_stamp) is not None:
+            self.stop_motion('STALE_SCAN', 'waiting for a fresh scan')
+
+    def scan_timing_error(self, stamp):
+        if stamp is None or stamp <= 0:
+            return 'missing acquisition timestamp'
+        age = (self.get_clock().now().nanoseconds - stamp) * 1e-9
+        if not -self.future_stamp_tolerance <= age <= self.max_scan_age:
+            return 'scan acquisition timestamp outside allowed age'
+        return None
+
+    def reset_control_history(self):
+        self.last_cmd = Twist()
+        self.filtered_right_y = None
+        self.filtered_heading = None
+        self.wall_lost_since = None
+
+    def stop_motion(self, state, reason):
+        self.reset_control_history()
+        self.state = state
+        self.cmd_pub.publish(self.last_cmd)
+        self.publish_status(reason, 0, None, None)
 
     def set_enabled_callback(self, request, response):
         requested = bool(request.data)
@@ -120,10 +170,9 @@ class OpenCvHallwayMappingDriver(Node):
             # Publish one stop and then remain silent so twist_mux releases Nav2.
             self.cmd_pub.publish(Twist())
         self.enabled = requested
-        self.last_cmd = Twist()
-        self.filtered_right_y = None
-        self.filtered_heading = None
-        self.wall_lost_since = None
+        self.reset_control_history()
+        self.last_scan_received = None
+        self.last_scan_stamp = None
         self.state = 'FOLLOW_RIGHT_WALL' if requested else 'DISABLED'
         response.success = True
         response.message = (
@@ -134,6 +183,12 @@ class OpenCvHallwayMappingDriver(Node):
 
     def compute_command(self, scan: LaserScan) -> Tuple[Twist, str]:
         cmd = Twist()
+        error = self.scan_observation_error(scan)
+        if error is not None:
+            self.reset_control_history()
+            self.state = 'INVALID_SCAN'
+            self.publish_status(error, 0, None, None)
+            return cmd, error
         points = self.scan_to_points(scan)
         front_min = self.front_clearance(scan)
         body_min = self.minimum_body_clearance(scan)
@@ -208,11 +263,38 @@ class OpenCvHallwayMappingDriver(Node):
         return cmd, f'wall lost: no right wall for {lost_age:.1f} s'
 
     def smooth_command(self, target: Twist) -> Twist:
+        # Protective stops and turn-only decisions must not inherit forward
+        # motion or an opposite turn from the previous filter state.
+        if target.linear.x == 0.0:
+            self.reset_control_history()
+            return target
         a = self.command_filter_alpha
         result = Twist()
         result.linear.x = a * target.linear.x + (1.0 - a) * self.last_cmd.linear.x
         result.angular.z = a * target.angular.z + (1.0 - a) * self.last_cmd.angular.z
         return result
+
+    def scan_observation_error(self, scan):
+        if scan.header.frame_id != self.scan_frame:
+            return 'unexpected scan frame'
+        if (len(scan.ranges) < 3
+                or not all(math.isfinite(v) for v in (
+                    scan.angle_min, scan.angle_increment, scan.range_min, scan.range_max))
+                or scan.angle_increment == 0.0
+                or not 0.0 <= scan.range_min < scan.range_max):
+            return 'invalid scan layout or range limits'
+        ranges = np.asarray(scan.ranges, dtype=np.float32)
+        angles = scan.angle_min + np.arange(ranges.size) * scan.angle_increment
+        if angles.min() > -self.front_arc or angles.max() < self.front_arc:
+            return 'scan does not cover the forward sector'
+        front = np.abs(angles) <= self.front_arc
+        valid = (np.isfinite(ranges) & (ranges >= max(scan.range_min, 0.05))
+                 & (ranges <= scan.range_max))
+        front_count = np.count_nonzero(front)
+        if front_count < 3 or np.count_nonzero(valid & front) < max(
+                3, self.min_front_valid_fraction * front_count):
+            return 'insufficient observed forward space'
+        return None
 
     @staticmethod
     def wall_steering(

@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
 
 from dataclasses import dataclass
+import math
+import time
 
 import rclpy
 from geometry_msgs.msg import Twist
 from rclpy.node import Node
+from rclpy.clock import Clock, ClockType
 
 
 @dataclass
@@ -29,6 +32,8 @@ class AutonomyTwistMux(Node):
         self.declare_parameter('publish_frequency', 50.0)
 
         timeout = float(self.get_parameter('input_timeout').value)
+        if not math.isfinite(timeout) or timeout <= 0.0:
+            raise ValueError('input_timeout must be finite and positive')
         self.inputs = {}
         topics = (
             ('joystick', 'joystick_topic', 100),
@@ -50,13 +55,16 @@ class AutonomyTwistMux(Node):
         output = str(self.get_parameter('output_topic').value)
         self.publisher = self.create_publisher(Twist, output, 10)
         frequency = float(self.get_parameter('publish_frequency').value)
+        if not math.isfinite(frequency) or frequency <= 0.0:
+            raise ValueError('publish_frequency must be finite and positive')
         self.last_source = None
         self.sent_idle_stop = False
-        self.create_timer(1.0 / max(frequency, 1.0), self.publish_selected)
+        self.watchdog_clock = Clock(clock_type=ClockType.STEADY_TIME)
+        self.create_timer(1.0 / frequency, self.publish_selected, clock=self.watchdog_clock)
         self.get_logger().info(f'Autonomy velocity mux publishing {output}')
 
     def now_seconds(self):
-        return self.get_clock().now().nanoseconds * 1e-9
+        return time.monotonic()
 
     def input_callback(self, source, message):
         state = self.inputs[source]
@@ -70,7 +78,7 @@ class AutonomyTwistMux(Node):
             for name, state in inputs.items()
             if state.message is not None
             and state.received_at is not None
-            and now - state.received_at <= state.timeout
+            and 0.0 <= now - state.received_at <= state.timeout
         ]
         return max(active)[1] if active else None
 

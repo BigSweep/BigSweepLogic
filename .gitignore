@@ -41,3 +41,16 @@ Thumbs.db
 # Generated demo previews
 opencv_*_demo*/
 opencv_*_preview*/
+
+# Local datasets, credentials and machine-specific state
+runs/
+workspaces/
+backup_maps/
+*.mcap
+*.bag
+*.log
+*.xcf
+.venv/
+.env
+.env.*
+run_manager_active_nav2_params.yaml
