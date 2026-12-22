@@ -38,6 +38,20 @@ def valid_twist(message):
                                   message.angular.x, message.angular.y)))
 
 
+def limited_output(message, source):
+    """Match configured joystick range; retain commissioning caps for other sources."""
+    output = Twist()
+    if not valid_twist(message):
+        return output
+    # Joystick defaults: 1.0 m/s normal, 1.5 m/s turbo, 2.5 rad/s yaw.
+    # Driver retains its per-wheel speed cap. These are command ranges, not
+    # physically qualified stopping limits; do not compensate for under-speed here.
+    linear_limit, angular_limit = (1.5, 2.5) if source == 'joystick' else (.25, .35)
+    output.linear.x = max(-linear_limit, min(linear_limit, message.linear.x))
+    output.angular.z = max(-angular_limit, min(angular_limit, message.angular.z))
+    return output
+
+
 class AuthorityState:
     """Pure selection/stop state; source timeouts use monotonic receipt time."""
 
@@ -341,9 +355,7 @@ class DriveCommandAuthority(Node):
         output = TwistStamped()
         output.header.stamp = self.get_clock().now().to_msg()
         output.header.frame_id = self.frame
-        # Provisional commissioning caps, not measured stopping-envelope guarantees.
-        output.twist.linear.x = max(-.25, min(.25, message.linear.x))
-        output.twist.angular.z = max(-.35, min(.35, message.angular.z))
+        output.twist = limited_output(message, self.state.source)
         self.output.publish(output)
         status = {'state': 'LATCHED' if self.state.latched else 'ARMED' if self.state.armed else 'DISARMED',
                   'mode': self.state.mode, 'source': self.state.source, 'reason': self.state.reason,

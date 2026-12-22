@@ -69,6 +69,7 @@ from robot_run_manager.hardware_telemetry import HARDWARE_TOPIC, INVENTORY_TOPIC
 from robot_run_manager.scan_health import (
     FILTER_PARAMETER_NAMES, filter_settings_errors, scan_checks,
 )
+from robot_run_manager.camera_level import CAMERA_ARGUMENTS, IMU_TOPIC, camera_in_use
 from robot_run_manager.camera_level_widget import CameraLevelWidget
 from robot_run_manager.lidar import LidarController
 from robot_run_manager.behavior_tree import SupervisorTree
@@ -148,10 +149,10 @@ ACTION_TOOLTIPS = {
     'Start Recording': 'Create a timestamped run and record configured ROS topics.',
     'Stop Recording': 'Cleanly finalize the active rosbag and run metadata.',
     'Linear Calibration Test': (
-        'Command 0.2 m/s until odometry reports the 2.0 m calibration target.'
+        'Choose a forward distance; balance individual encoder travel and disarm on completion.'
     ),
     'Analyze Linear Test': (
-        'Analyze a selected run against the 2.0 m linear calibration target.'
+        'Analyze a selected run against an independently measured distance.'
     ),
     'Angular Calibration Test': (
         'Command 0.05 rad/s until odometry reports the 4.0 rad calibration target.'
@@ -1346,16 +1347,58 @@ class RunManagerWindow(QMainWindow):
         tabs.addTab(self._build_configuration_tab(), 'Configuration')
         tabs.addTab(self._build_behavior_tree_tab(), 'Behavior Tree')
         self.camera_level_widget = CameraLevelWidget(self.ros_node)
+        self.level_start = QPushButton('Start camera only')
+        self.level_start.clicked.connect(self._start_level_camera)
+        self.camera_level_widget.layout().addWidget(self.level_start)
         tabs.addTab(self.camera_level_widget, 'Camera Level')
+        self.level_timer = QTimer(self)
+        self.level_timer.setSingleShot(True)
+        self.level_timer.timeout.connect(self._start_level_camera)
+        tabs.currentChanged.connect(self._level_tab_changed)
         self.setCentralWidget(tabs)
         status = QStatusBar()
         status.showMessage('Ready for preflight')
         self.setStatusBar(status)
 
+    def _level_tab_changed(self, index):
+        self.level_timer.stop()
+        if self.centralWidget().widget(index) is not self.camera_level_widget:
+            if self._is_running('level_camera'):
+                self._request_stop('level_camera')
+            return
+        self.camera_level_widget.source_status.setText(f'Observing {IMU_TOPIC}')
+        if self._is_real_robot_role():
+            # Give ROS discovery time to find an existing publisher first.
+            self.level_timer.start(1000)
+        elif not self._machine_selected():
+            self.camera_level_widget.source_status.setText(
+                'Use Start camera only to level the D455 without starting the robot.')
+        else:
+            self.camera_level_widget.source_status.setText(
+                'Simulation mode observes the IMU only. Select Real robot to start the D455.')
+
+    def _start_level_camera(self):
+        self.level_timer.stop()
+        if self._is_running('level_camera') or self.lidar_closing or self.lidar_kill_pending:
+            return
+        status = self.camera_level_widget.source_status
+        existing = camera_in_use(self.ros_node)
+        if existing:
+            status.setText(existing)
+            return
+        if self._machine_selected() and not self._is_real_robot_role():
+            return
+        conflicts = self.CAMERA_OPERATIONS | {'recording', 'replay', 'simulation'}
+        if self.lidar_pending or any(self._is_running(name) for name in conflicts):
+            status.setText('No D455 IMU publisher. Check camera settings for the active run.')
+            return
+        status.setText('Camera-only session • leaving this tab stops the D455')
+        self._start_process('level_camera', 'ros2', list(CAMERA_ARGUMENTS))
+
     def _build_drive_controls(self):
         box = QGroupBox('Physical drive authority')
         layout = QGridLayout(box)
-        self.drive_status_label = QLabel('OFFLINE — motor commands disabled')
+        self.drive_status_label = QLabel('NO LOCAL DRIVE STATUS — motor commands disabled')
         self.drive_status_label.setWordWrap(True)
         layout.addWidget(self.drive_status_label, 0, 0, 1, 4)
         self.drive_mode_selector = QComboBox()
@@ -1394,7 +1437,7 @@ class RunManagerWindow(QMainWindow):
     def _refresh_drive_status(self):
         fresh = time.monotonic() - self.drive_state_received <= .5
         if not fresh or self.drive_state is None:
-            self.drive_status_label.setText('OFFLINE / STALE — no fresh drive authority status')
+            self.drive_status_label.setText('LOCAL DRIVE STATUS STALE — no fresh drive authority status')
             for widget in (self.drive_mode_selector, self.drive_reset_button,
                            self.drive_arm_button, self.drive_disarm_button):
                 widget.setEnabled(False)
@@ -1978,6 +2021,8 @@ class RunManagerWindow(QMainWindow):
         self.lightweight_recording.setEnabled(not recording)
         machine_selected = self._machine_selected()
         real_robot = self._is_real_robot_role()
+        leveling = self._is_running('level_camera')
+        self.level_start.setEnabled((real_robot or not machine_selected) and not leveling)
         for action, button in self.buttons.items():
             button.setEnabled(action in IMPLEMENTED_ACTIONS)
             if action not in IMPLEMENTED_ACTIONS:
@@ -2119,6 +2164,8 @@ class RunManagerWindow(QMainWindow):
         self.buttons['Flag & Open Logs'].setEnabled(True)
         self.buttons['Install Desktop Launcher'].setEnabled(True)
         active = []
+        if leveling:
+            active.append('level camera')
         if running:
             active.append('robot')
         if recording:
@@ -2311,6 +2358,7 @@ class RunManagerWindow(QMainWindow):
         self._update_controls()
 
     LIDAR_OPERATIONS = {'mapping', 'autonomous_exploration', 'demo_bringup'}
+    CAMERA_OPERATIONS = {'robot', 'mapping', 'demo_bringup', 'autonomous_exploration'}
 
     def _ensure_lidar_driver(self):
         if self._is_running('lidar'):
@@ -2365,6 +2413,9 @@ class RunManagerWindow(QMainWindow):
                     self._request_stop(name)
 
     def _start_process(self, name, program, arguments, environment=None, lidar_ready=False):
+        if name in self.CAMERA_OPERATIONS and self._is_running('level_camera'):
+            self.statusBar().showMessage('Wait for the level camera to stop, then retry.')
+            return
         if name in {'simulation', 'autonomous_exploration', 'mapping', 'demo_bringup'}:
             failures = [label for label, passed, required in self._scan_checks()
                         if required and not passed]
@@ -2398,7 +2449,7 @@ class RunManagerWindow(QMainWindow):
             else:
                 arguments.append('use_lidar:=false')
 
-        if name in {'robot', 'mapping', 'demo_bringup', 'autonomous_exploration'} and self._is_real_robot_role():
+        if name in self.CAMERA_OPERATIONS and self._is_real_robot_role():
             arguments = list(arguments)
             camera_arguments = self._camera_launch_arguments()
             if program == 'bash':
@@ -2472,6 +2523,9 @@ class RunManagerWindow(QMainWindow):
         self._update_controls()
 
     def _process_finished(self, name, exit_code, _exit_status):
+        if name == 'level_camera':
+            self.camera_level_widget.source_status.setText(
+                'Camera stopped. Check the D455 connection and Operations log, then retry.')
         if name == 'kill_ros':
             self.lidar_kill_pending = False
         if name == 'lidar':
@@ -2503,6 +2557,9 @@ class RunManagerWindow(QMainWindow):
         self._update_controls()
 
     def _process_error(self, name, error):
+        if name == 'level_camera' and error == QProcess.FailedToStart:
+            self.camera_level_widget.source_status.setText(
+                'Could not start the camera. Check the Operations log.')
         if name == 'kill_ros':
             self.lidar_kill_pending = False
         self._save_run_console(name, f'process error {error}')
@@ -3980,26 +4037,32 @@ class RunManagerWindow(QMainWindow):
             return
         if self._is_running('linear_calibration'):
             return
+        distance, accepted = QInputDialog.getDouble(
+            self, 'Encoder-balanced forward calibration',
+            'Forward distance (encoder metres):', 1.0, 0.1, 5.0, 2,
+        )
+        if not accepted:
+            return
         topic = self._calibration_command_topic()
         if not self._confirm_motion_test(
-            'linear calibration',
-            f'{topic}.linear.x = 0.2 m/s until /odom reports 2.0 m',
+            'encoder-balanced forward calibration',
+            f'{distance:.2f} encoder metres forward, targeting 0.08 m/s measured '
+            'wheel speed, with left/right encoder balancing. Physical distance '
+            'must be measured independently; equal encoder travel cannot prevent slip',
         ):
             return
         self._mark_calibration_event(
-            f'Linear Calibration Start topic={topic} target_distance=2.0'
+            f'Linear Calibration Start topic={topic} target_distance={distance:.3f} '
+            'feedback=individual_wheel_encoders'
         )
-        self._start_process(
-            'linear_calibration',
-            'ros2',
-            [
-                'run', 'robot_run_manager', 'linear_calibration',
-                '--linear-speed', '0.2',
-                '--target-distance', '2.0',
-                '--duration', '20.0',
-                '--topic', topic,
-            ],
-        )
+        arguments = [
+            'run', 'robot_run_manager', 'linear_calibration',
+            '--linear-speed', '0.08', '--target-distance', str(distance),
+            '--topic', topic,
+        ]
+        if self._is_real_robot_role():
+            arguments.append('--physical')
+        self._start_process('linear_calibration', 'ros2', arguments)
 
     def start_angular_calibration(self):
         if self._is_real_robot_role() and (
@@ -4048,10 +4111,14 @@ class RunManagerWindow(QMainWindow):
         self.output.appendPlainText(f'Analyzing physics calibration: {run}')
 
     def analyze_linear_calibration(self):
+        distance, accepted = QInputDialog.getDouble(
+            self, 'Measured calibration distance',
+            'Independently measured physical distance (metres):', 1.0, 0.01, 20.0, 3,
+        )
+        if not accepted:
+            return
         self._analyze_physics_calibration(
-            'Select a linear calibration run',
-            '--expected-distance',
-            '2.0',
+            'Select a linear calibration run', '--expected-distance', str(distance),
         )
 
     def analyze_angular_calibration(self):
@@ -4217,6 +4284,7 @@ class RunManagerWindow(QMainWindow):
         self.close()
 
     def closeEvent(self, event):
+        self.level_timer.stop()
         self._cancel_scan_preflight()
         if self._is_running('recording'):
             if self.close_pending:
@@ -4259,6 +4327,11 @@ class RunManagerWindow(QMainWindow):
         for name in list(self.processes):
             if name != 'recording':
                 self._request_stop(name)
+        # With no managed LiDAR, Qt can exit before the group cleanup timer fires.
+        if self._is_running('level_camera'):
+            camera = self.processes['level_camera']
+            if not camera.waitForFinished(3000):
+                self._kill_if_running(camera)
         if self._save_configuration():
             self.output.appendPlainText('Configuration settings saved.')
         self.behavior_tree_timer.stop()

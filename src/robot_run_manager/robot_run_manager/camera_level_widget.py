@@ -8,7 +8,7 @@ from PyQt5.QtGui import QColor, QPainter, QPen
 from PyQt5.QtWidgets import QGridLayout, QLabel, QVBoxLayout, QWidget
 from rclpy.qos import qos_profile_sensor_data
 from sensor_msgs.msg import Imu
-from robot_run_manager.camera_level import LevelEstimate
+from robot_run_manager.camera_level import IMU_TOPIC, LevelEstimate
 
 
 class Bubble(QWidget):
@@ -77,7 +77,7 @@ class CameraLevelWidget(QWidget):
         self.status = QLabel('Waiting for camera IMU')
         self.status.setAlignment(Qt.AlignCenter)
         layout.addWidget(self.status)
-        self.source_status = QLabel('Observing /camera/d455/imu')
+        self.source_status = QLabel(f'Observing {IMU_TOPIC}')
         self.source_status.setWordWrap(True)
         self.source_status.setAlignment(Qt.AlignCenter)
         layout.addWidget(self.source_status)
@@ -86,7 +86,8 @@ class CameraLevelWidget(QWidget):
         note.setWordWrap(True)
         note.setAlignment(Qt.AlignCenter)
         layout.addWidget(note)
-        self.subscription = node.create_subscription(Imu, '/camera/d455/imu', self.on_imu, qos_profile_sensor_data)
+        self.subscription = node.create_subscription(
+            Imu, IMU_TOPIC, self.on_imu, qos_profile_sensor_data)
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.refresh)
         self.timer.start(100)

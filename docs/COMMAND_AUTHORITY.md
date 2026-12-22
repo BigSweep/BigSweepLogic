@@ -117,7 +117,7 @@ These values are engineering defaults, not measured physical stopping guarantees
 | Exploration supervisor freshness in autonomy mode | 1.0 s for its 2 Hz status loop; provisional, requires loaded-system validation |
 | Stop-request source stale acknowledgement | >2 s without heartbeat; explicit stationary reset only |
 | Driver update | Default 20 Hz; minimum configured 10 Hz, with quantization in stop response |
-| Authority output caps | ±0.25 m/s, ±0.35 rad/s, reused provisional experimental limits |
+| Authority output caps | Joystick: ±1.5 m/s, ±2.5 rad/s, matching configured normal/turbo teleop range (updated December 8 by operator request). Other sources: ±0.25 m/s, ±0.35 rad/s provisional commissioning limits. Driver per-wheel cap still applies. |
 | Relay lease | 500 ms with 100 ms host heartbeat; requires hardware validation |
 
 A driver/executor/host hang can prevent serial stop delivery. The final authority
@@ -196,3 +196,22 @@ and establish an operator-run commissioning envelope and measured abort/stop cri
 Measure both normal zero-command stopping and power-cut/coasting behavior. Resolve
 power-restoration interlocking/feedback or an accepted explicit stop/disarm procedure.
 Relay firmware deployment and wiring checks are separate work; no flashing occurred.
+
+### December 8 manual command range
+
+Joystick commands, including manual overrides in navigation/wall/autonomy modes,
+now retain the configured teleop range: 1.0 m/s normal, 1.5 m/s turbo, and
+2.5 rad/s normal yaw (turbo yaw remains the existing 1.0 rad/s teleop default).
+This removes the additional .25/.35 authority clamp for joystick only. Calibration
+and autonomous producers keep those provisional caps. The driver still limits
+individual wheel speed to its configured max_motor_speed (default 980 mm/s), so
+full joystick requests may saturate there. Stop/reset/arm, freshness and ownership
+checks still apply. This change does not compensate for the observed physical
+under-speed or qualify stopping distances at the restored manual command range.
+
+### Offline onboard communication
+
+Physical control, supervision, sensing and recording use loopback-only DDS via
+`tools/ros-local-env.sh`; Wi-Fi/internet availability is not a control prerequisite.
+Local source freshness, driver feedback and supervisor heartbeat requirements still
+apply. See [Offline operation](OFFLINE_OPERATION.md) for deployment and restart details.

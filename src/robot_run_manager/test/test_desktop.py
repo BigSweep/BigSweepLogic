@@ -26,8 +26,8 @@ def test_launcher_sources_workspace():
     assert 'set -eo pipefail' in wrapper
     assert "cd '/tmp/example workspace'" in wrapper
     assert 'export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp' in wrapper
-    assert 'export ROS_DOMAIN_ID=${ROS_DOMAIN_ID:-42}' in wrapper
-    assert 'export ROS_LOCALHOST_ONLY=${ROS_LOCALHOST_ONLY:-1}' in wrapper
+    assert 'export ROS_DOMAIN_ID=${ROS_DOMAIN_ID:-0}' in wrapper
+    assert 'tools/ros-local-env.sh' in wrapper
     assert "export ROBOT_WORKSPACE='/tmp/example workspace'" in wrapper
     assert 'CYCLONEDDS_URI=' not in wrapper
     assert 'sweeper_geometry' in build_command()

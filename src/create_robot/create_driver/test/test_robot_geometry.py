@@ -78,3 +78,51 @@ def test_classic_sdf_matches_d455_mount():
     assert laser[:3] == pytest.approx([0.10, 0, 0.843])
     assert [camera[i] - laser[i] for i in range(3)] == pytest.approx([0.09545, 0.0475, -0.027])
     assert camera[3:] == pytest.approx([0, 0, 0])
+
+
+@pytest.mark.parametrize('layer_name,sensor_link,required_height', [
+    ('voxel_layer', 'laser_frame', None),
+    ('d455_obstacle_layer', 'd455_link', 2.0),
+])
+def test_physical_voxel_volumes_cover_sensor_origins_and_obstacles(
+        layer_name, sensor_link, required_height):
+    """A raised sensor must remain inside its own clearing volume."""
+    import numpy as np
+    from math import cos, sin
+
+    robot = ET.fromstring(subprocess.check_output([
+        'xacro', str(SRC / 'create_robot/create_description/urdf/rectangular_robot.urdf.xacro')
+    ], text=True))
+    joints = {joint.find('child').get('link'): joint for joint in robot.findall('joint')}
+    transform = np.eye(4)
+    frame = sensor_link
+    while frame != 'base_footprint':
+        joint = joints[frame]
+        origin = joint.find('origin')
+        r, p, y = map(float, origin.get('rpy', '0 0 0').split())
+        rx = np.array([[1, 0, 0], [0, cos(r), -sin(r)], [0, sin(r), cos(r)]])
+        ry = np.array([[cos(p), 0, sin(p)], [0, 1, 0], [-sin(p), 0, cos(p)]])
+        rz = np.array([[cos(y), -sin(y), 0], [sin(y), cos(y), 0], [0, 0, 1]])
+        parent = np.eye(4)
+        parent[:3, :3] = rz @ ry @ rx
+        parent[:3, 3] = list(map(float, origin.get('xyz', '0 0 0').split()))
+        transform = parent @ transform
+        frame = joint.find('parent').get('link')
+
+    config = yaml.safe_load((SRC / 'create_robot/create_driver/config/nav2_params.yaml').read_text())
+    layer = config['local_costmap']['local_costmap']['ros__parameters'][layer_name]
+    assert 0 < layer['z_voxels'] <= 16
+    lower = layer['origin_z']
+    # Keep half a voxel of margin below the nominal volume ceiling.
+    upper = lower + (layer['z_voxels'] - 0.5) * layer['z_resolution']
+    assert lower <= transform[2, 3] < upper, 'sensor origin cannot raytrace outside voxel volume'
+    assert layer['max_obstacle_height'] <= upper
+    if required_height is not None:
+        assert layer['max_obstacle_height'] >= required_height
+    for source in layer['observation_sources'].split():
+        observation = layer[source]
+        assert observation['max_obstacle_height'] <= layer['max_obstacle_height']
+        if required_height is not None:
+            assert observation['max_obstacle_height'] >= required_height
+        assert observation['marking'] is True
+        assert observation['clearing'] is True

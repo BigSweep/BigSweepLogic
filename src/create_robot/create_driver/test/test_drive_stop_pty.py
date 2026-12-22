@@ -417,3 +417,16 @@ def test_duplicate_active_input_publishers_cannot_interleave_commands(rig):
     assert rig.status['state']=='LATCHED'
     rig.stopped()
     rig.node.destroy_publisher(competing)
+
+
+def test_restored_manual_range_reaches_wire_and_stop_still_wins(rig):
+    rig.reset()
+    rig.run(.6, lambda: rig.send(1.))
+    assert any(abs(msg.twist.linear.x - 1.) < 1e-9 for msg in rig.outputs[-20:])
+    # Existing driver wheel cap is 980 mm/s even for full manual requests.
+    assert any(abs(speed[0]) == 980 and abs(speed[1]) == 980
+               for speed in rig.speeds[-10:])
+    rig.request_stop(True)
+    rig.wait(lambda: rig.status['state'] == 'LATCHED')
+    rig.run(.3, lambda: rig.send(1.))
+    rig.stopped()

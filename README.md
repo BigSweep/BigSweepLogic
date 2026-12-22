@@ -124,3 +124,5 @@ command ownership.
 
 Physical drive modes now require explicit reset and arming. See the
 [command authority and commissioning notes](docs/COMMAND_AUTHORITY.md) before running a physical launch.
+
+For onboard mapping and recording without Wi-Fi or internet, see [Offline operation](docs/OFFLINE_OPERATION.md).

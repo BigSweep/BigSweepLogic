@@ -111,3 +111,39 @@ def test_old_stop_release_cannot_clear_a_newer_revocation():
     callback(node,String(data=json.dumps({'source':'gui-1','sequence':6,'asserted':False})))
     assert not node.external_stops['gui-1']['asserted']
     assert faults==['external stop asserted']  # False is not a reset/arm operation.
+
+
+@pytest.mark.parametrize('sign', [-1., 1.])
+def test_joystick_normal_turbo_and_full_turn_range(sign):
+    for speed in (1., 1.5):
+        output = MODULE.limited_output(command(sign * speed, sign * 2.5), 'joystick')
+        assert output.linear.x == sign * speed
+        assert output.angular.z == sign * 2.5
+    output = MODULE.limited_output(command(sign * 3., sign * 4.), 'joystick')
+    assert output.linear.x == sign * 1.5
+    assert output.angular.z == sign * 2.5
+
+
+@pytest.mark.parametrize('source', ['navigation', 'behavior', 'wall', 'calibration', None])
+def test_other_sources_retain_commissioning_limits(source):
+    output = MODULE.limited_output(command(-1.5, 2.5), source)
+    assert output.linear.x == -.25
+    assert output.angular.z == .35
+
+
+def test_joystick_override_release_does_not_raise_navigation_limit():
+    state = armed('navigation')
+    state.accept('joystick', command(1.), 1.)
+    msg = state.selected(1.01)
+    assert MODULE.limited_output(msg, state.source).linear.x == 1.
+    state.disarm()
+    assert MODULE.limited_output(state.selected(1.02), state.source).linear.x == 0.
+    assert state.arm()
+    state.accept('navigation', command(1.), 1.03)
+    msg = state.selected(1.04)
+    assert MODULE.limited_output(msg, state.source).linear.x == .25
+
+
+def test_invalid_manual_output_is_zero():
+    output = MODULE.limited_output(command(float('nan'), 1.), 'joystick')
+    assert output.linear.x == output.angular.z == 0.

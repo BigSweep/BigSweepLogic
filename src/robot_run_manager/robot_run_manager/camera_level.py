@@ -4,6 +4,35 @@
 
 from collections import deque
 import math
+from pathlib import Path
+
+
+IMU_TOPIC = '/camera/d455/imu'
+CAMERA_ARGUMENTS = (
+    'launch', 'generic_motor_driver', 'realsense_d455.launch.py',
+    'serial_no:=_039222250294', 'enable_imu:=true', 'enable_rgbd:=false',
+    'enable_pointcloud:=false', 'enable_navigation_cloud:=false',
+    'publish_mount_tf:=false',
+)
+
+
+def camera_in_use(node):
+    """Check ROS and local drivers, including a driver still starting up."""
+    if node.get_publishers_info_by_topic(IMU_TOPIC):
+        return f'Observing existing {IMU_TOPIC}'
+    if ('d455', '/camera') in node.get_node_names_and_namespaces():
+        return 'D455 driver detected. Waiting for its IMU stream.'
+    for proc in Path('/proc').iterdir():
+        if not proc.name.isdigit():
+            continue
+        try:
+            argv = (proc / 'cmdline').read_bytes().split(b'\0')
+        except OSError:
+            continue
+        if any(Path(a.decode(errors='replace')).name == 'realsense2_camera_node'
+               for a in argv if a):
+            return 'RealSense driver detected. Check IMU settings and ROS domain.'
+    return None
 
 
 class LevelEstimate:
@@ -81,7 +110,6 @@ def main():
     """Open the read-only level window, optionally owning a camera-only launch."""
     import argparse
     import os
-    from pathlib import Path
     import signal
     import subprocess
     import sys
@@ -105,28 +133,16 @@ def main():
 
     def start_camera():
         nonlocal camera, log
-        if node.get_publishers_info_by_topic('/camera/d455/imu'):
-            return  # Observe an existing camera without taking ownership.
-        for proc in Path('/proc').iterdir():
-            if not proc.name.isdigit():
-                continue
-            try:
-                argv = (proc / 'cmdline').read_bytes().split(b'\0')
-            except OSError:
-                continue
-            if any(Path(a.decode(errors='replace')).name == 'realsense2_camera_node'
-                   for a in argv if a):
-                window.source_status.setText('Camera already running; check ROS domain/network settings.')
-                return
+        existing = camera_in_use(node)
+        if existing:
+            window.source_status.setText(existing)
+            return
         logs = Path.home() / '.local/state/bigsweep'
         logs.mkdir(parents=True, exist_ok=True)
         log = (logs / 'live-camera-level.log').open('a')
-        camera = subprocess.Popen([
-            'ros2', 'launch', 'generic_motor_driver', 'realsense_d455.launch.py',
-            'serial_no:=_039222250294', 'enable_imu:=true', 'enable_rgbd:=false',
-            'enable_pointcloud:=false', 'enable_navigation_cloud:=false',
-            'publish_mount_tf:=false',
-        ], stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
+        camera = subprocess.Popen(
+            ['ros2', *CAMERA_ARGUMENTS], stdout=log, stderr=subprocess.STDOUT,
+            start_new_session=True)
         window.source_status.setText('Camera-only session • close this window to stop its driver')
 
     def tick():

@@ -343,6 +343,14 @@ average, refreshes the display at 10 Hz, and hides angles during motion, invalid
 samples, or stale data. There is no tare/zero button that can conceal a mounting
 angle. The bullseye rings are scale marks, not calibration acceptance thresholds.
 
+With **Real robot** selected, opening **Camera Level** starts the D455 depth and
+IMU driver if the camera is free and no robot launch or recording is active.
+Leaving the tab stops only the driver the tab started. An existing D455 stream
+stays running. With no machine selected, click **Start camera only** to level
+the camera without selecting a robot role. The same button retries a failed
+start. **Development / simulation** only observes the topic. If the display
+shows dashes during adjustment, hold the camera still for the gravity average.
+
 For leveling without opening drive controls:
 
 ```bash
